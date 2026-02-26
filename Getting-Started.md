@@ -103,6 +103,6 @@ NeurolingsCE 支持两种运行模式：
 
 ## 下一步 / Next Steps
 
-- [导入看板娘资源包](Mascot-Packs)
+- [导入看板娘资源包 / Importing Mascots](Importing-Mascots)
 - [通过 HTTP API 控制看板娘](HTTP-API)
 - [从源码构建](Building)
