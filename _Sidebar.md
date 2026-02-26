@@ -6,9 +6,11 @@
 
 ### 用户指南 / User Guide
 - [快速开始 / Getting Started](Getting-Started)
-- [看板娘资源包 / Mascot Packs](Mascot-Packs)
 - [HTTP API](HTTP-API)
 - [常见问题 / FAQ](FAQ)
+
+### 看板娘资源包 / Mascot Packs
+- [资源包制作指南 / Pack Creation Guide](Mascot-Packs)
 
 ### 开发者指南 / Developer Guide
 - [构建指南 / Building](Building)
