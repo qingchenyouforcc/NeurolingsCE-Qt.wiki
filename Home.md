@@ -25,6 +25,7 @@
 
 ### 用户指南 / User Guide
 - **[快速开始 / Getting Started](Getting-Started)** — 下载、安装与首次使用
+- **[导入看板娘资源包 / Importing Mascots](Mascot-Packs)** — 如何导入和管理看板娘资源包
 - **[HTTP API](HTTP-API)** — 通过 REST API 控制看板娘
 - **[常见问题 / FAQ](FAQ)** — 常见问题解答
 

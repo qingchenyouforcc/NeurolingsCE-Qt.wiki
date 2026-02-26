@@ -6,6 +6,7 @@
 
 ### 用户指南 / User Guide
 - [快速开始 / Getting Started](Getting-Started)
+- [导入看板娘资源包 / Importing Mascots](Mascot-Packs)
 - [HTTP API](HTTP-API)
 - [常见问题 / FAQ](FAQ)
 
