@@ -26,7 +26,7 @@
 
 | 工具 | 推荐 |
 |------|------|
-| IDE | Visual Studio 2026 (Windows) / VS Code / CLion |
+| IDE | Visual Studio 2022 (Windows) / VS Code / CLion |
 | C++ 标准 | C++17 |
 | Qt 版本 | 6.8+ |
 | 格式化 | 手动保持一致（无 .clang-format） |

@@ -8,7 +8,7 @@
 
 | 依赖 | 版本要求 | 说明 |
 |------|---------|------|
-| C++ 编译器 | C++17 | MSVC 2026 / GCC / Clang |
+| C++ 编译器 | C++17 | MSVC 2022 / GCC / Clang |
 | Qt | 6.8+ | Core, Gui, Widgets, Concurrent, LinguistTools |
 | CMake | 3.21+ | Windows/MSVC 构建系统 |
 | Make | - | Linux/macOS 构建系统 |
@@ -70,7 +70,7 @@ cmake --build build
 
 ### 方式二：Visual Studio
 
-1. 用 Visual Studio 2026 打开项目根目录
+1. 用 Visual Studio 2022 打开项目根目录
 2. VS 会自动加载 `CMakeSettings.json`，已预配置 `x64-Debug` 和 `x64-Release`
 3. 需要调整 `CMakeSettings.json` 中的 `Qt6_DIR` 为你本地的 Qt 路径
 4. 选择配置后直接构建
