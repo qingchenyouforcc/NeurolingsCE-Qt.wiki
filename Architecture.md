@@ -8,23 +8,26 @@
 
 ```
 NeurolingsCE/
-├── src/app/                  # Qt 应用层（14 个 .cc 源文件）
+├── src/app/                  # Qt 应用层（按职责分为 core/runtime/ui 三层）
+│   ├── core/                 # 基础能力：资源加载、音效、HTTP API、压缩包导入
+│   ├── runtime/              # 运行时：环境同步、导入流程、生命周期、管理器
+│   └── ui/                   # 界面：管理器窗口、托盘、桌宠窗口、对话框
 ├── src/platform/Platform/    # 平台抽象层（Windows/Linux/macOS）
-├── include/shijima-qt/       # 公共头文件（与 src/app/ 一一对应）
+├── include/shijima-qt/       # 公共头文件（与 src/app/ 结构对应）
 ├── libshijima/               # [子模块] 核心看板娘模拟引擎
 ├── libshimejifinder/         # [子模块] 资源包导入解压
 ├── cpp-httplib/              # [子模块] HTTP 服务器（header-only）
 ├── miniz/                    # 轻量级 ZIP 库（用于 SimpleZipImporter）
-├── cmake/                    # CMake 辅助脚本
+├── cmake/                    # CMake 辅助脚本（BundleDefaultMascot, GenerateLicenses）
 ├── translations/             # i18n 翻译文件
-├── src/assets/               # 内置默认看板娘精灵图 + XML
+├── src/assets/               # 内置默认看板娘精灵图 + XML 配置
 ├── src/packaging/            # 桌面入口、图标、.app 骨架
 ├── src/tools/                # Shell 辅助脚本
 ├── src/docs/                 # HTTP API 文档
 ├── src/resources/            # Windows 资源文件（.rc）+ Qt 资源（.qrc）
 ├── licenses/                 # 第三方许可证文本（构建时嵌入）
 ├── dev-docker/               # Fedora Docker 镜像（Windows 交叉编译）
-└── .github/workflows/        # CI 工作流
+└── .github/workflows/        # CI: debug (push/PR) + release (手动触发)
 ```
 
 ## 核心类图 / Core Class Diagram
@@ -68,7 +71,15 @@ NeurolingsCE/
 
 ### 1. ShijimaManager（看板娘管理器）
 
-**文件**: `src/app/ShijimaManager.cc` + `include/shijima-qt/ShijimaManager.hpp`
+**文件**: `src/app/runtime/` 目录下的 Manager*.cc 文件 + `include/shijima-qt/ShijimaManager.hpp`
+
+实现分散在多个职责切片文件中：
+- `ManagerWindowSetup.cc` — 管理器窗口初始化与设置
+- `ManagerLifecycle.cc` — 看板娘生命周期管理（spawn, kill）
+- `ManagerMascotRuntime.cc` — 看板娘运行时调度
+- `ManagerEnvironmentSync.cc` — 屏幕环境同步
+- `ManagerImportWorkflow.cc` — 资源包导入流程
+- `ManagerTickLoop.cc` — 主循环定时器
 
 全局单例，通过 `ShijimaManager::defaultManager()` 访问。继承自 `PlatformWidget<QMainWindow>`。
 
@@ -95,7 +106,12 @@ NeurolingsCE/
 
 ### 2. ShijimaWidget（看板娘窗口）
 
-**文件**: `src/app/ShijimaWidget.cc` + `include/shijima-qt/ShijimaWidget.hpp`
+**文件**: `src/app/ui/mascot/` 目录下的 MascotWidget*.cc 文件 + `include/shijima-qt/ShijimaWidget.hpp`
+
+实现分散在多个职责切片文件中：
+- `MascotWidgetRendering.cc` — 渲染与绘制
+- `MascotWidgetInteraction.cc` — 鼠标交互与右键菜单
+- `MascotWidgetTick.cc` — 帧更新与状态推进
 
 继承自 `PlatformWidget<QWidget>`。每个看板娘实例对应一个透明无边框窗口。
 
@@ -119,7 +135,7 @@ NeurolingsCE/
 
 ### 3. MascotData（看板娘数据）
 
-**文件**: `src/app/MascotData.cc` + `include/shijima-qt/MascotData.hpp`
+**文件**: `src/app/core/mascot/MascotData.cc` + `include/shijima-qt/MascotData.hpp`
 
 封装单个看板娘资源包的数据：
 
@@ -136,7 +152,7 @@ NeurolingsCE/
 
 ### 4. AssetLoader（资源加载器）
 
-**文件**: `src/app/AssetLoader.cc` + `include/shijima-qt/AssetLoader.hpp`
+**文件**: `src/app/core/assets/AssetLoader.cc` + `include/shijima-qt/AssetLoader.hpp`
 
 单例模式，管理看板娘精灵图的加载和缓存。
 
@@ -147,7 +163,7 @@ NeurolingsCE/
 
 ### 5. Asset（精灵图资源）
 
-**文件**: `src/app/Asset.cc` + `include/shijima-qt/Asset.hpp`
+**文件**: `src/app/core/assets/Asset.cc` + `include/shijima-qt/Asset.hpp`
 
 封装单个精灵图帧：
 - `m_image` / `m_mirrored` — 原始和镜像图像
@@ -156,7 +172,7 @@ NeurolingsCE/
 
 ### 6. ShijimaHttpApi（HTTP API）
 
-**文件**: `src/app/ShijimaHttpApi.cc` + `include/shijima-qt/ShijimaHttpApi.hpp`
+**文件**: `src/app/core/http/ShijimaHttpApi.cc` + `include/shijima-qt/ShijimaHttpApi.hpp`
 
 在独立线程启动 HTTP 服务器（默认 `127.0.0.1:32456`），提供 REST API 接口。
 
@@ -164,13 +180,13 @@ NeurolingsCE/
 
 ### 7. ShijimaContextMenu（右键菜单）
 
-**文件**: `src/app/ShijimaContextMenu.cc` + `include/shijima-qt/ShijimaContextMenu.hpp`
+**文件**: `src/app/ui/menus/ShijimaContextMenu.cc` + `ContextMenuActions.cc` + `include/shijima-qt/ShijimaContextMenu.hpp`
 
 右键点击看板娘时弹出的上下文菜单，提供暂停、检查、分裂、关闭等操作。
 
 ### 8. SimpleZipImporter（ZIP 导入器）
 
-**文件**: `src/app/SimpleZipImporter.cc` + `include/shijima-qt/SimpleZipImporter.hpp`
+**文件**: `src/app/core/import/SimpleZipImporter.cc` + `include/shijima-qt/SimpleZipImporter.hpp`
 
 轻量级 ZIP 看板娘包导入器，基于 miniz。在 MSVC 构建中用于替代 libshimejifinder。
 
@@ -182,7 +198,7 @@ NeurolingsCE/
 
 ### 9. SoundEffectManager（音效管理器）
 
-**文件**: `src/app/SoundEffectManager.cc` + `include/shijima-qt/SoundEffectManager.hpp`
+**文件**: `src/app/core/audio/SoundEffectManager.cc` + `include/shijima-qt/SoundEffectManager.hpp`
 
 可选功能（需要 `SHIJIMA_USE_QTMULTIMEDIA=1`），管理看板娘的音效播放。
 
@@ -261,6 +277,41 @@ timerEvent() (每 40ms = 25 FPS)
 ```
 
 ## 子模块关系 / Submodule Relations
+## 代码组织约定 / Code Organization Conventions
+
+### 分层结构 / Layered Structure
+
+`src/app/` 按职责分为三层：
+
+| 层级 | 路径 | 职责 |
+|------|------|------|
+| **core** | `src/app/core/` | 基础能力：资源加载、音效、HTTP API、压缩包导入 |
+| **runtime** | `src/app/runtime/` | 运行时逻辑：环境同步、导入流程、生命周期、管理器 |
+| **ui** | `src/app/ui/` | 界面：管理器窗口、托盘、页面构建、桌宠窗口、对话框 |
+
+### 实现文件命名 / Implementation File Naming
+
+采用 **"主体 + 职责"** 的命名方式，将大型类拆分为多个职责切片：
+
+| 命名模式 | 示例 | 说明 |
+|----------|------|------|
+| `Manager*.cc` | `ManagerImportWorkflow.cc` | ShijimaManager 的职责切片 |
+| `MascotWidget*.cc` | `MascotWidgetRendering.cc` | ShijimaWidget 的职责切片 |
+| `ShijimaWindow*.cc` | `ShijimaWindowBuilder.cc` | ShijimaManager 窗口相关 |
+
+> 这种命名方式便于按文件名直接定位业务边界，避免单文件过大。
+
+### CLI 模式 / CLI Mode
+
+**文件**: `src/app/cli.cc`
+
+当传入命令行参数时 (`argc > 1`)，程序进入 CLI 模式，通过 HTTP API 与正在运行的实例通信：
+
+```bash
+# 调用正在运行实例的 API
+./NeurolingsCE <command> [args...]
+```
+
 
 ```
 NeurolingsCE (Qt App)

@@ -57,7 +57,28 @@ CONFIG=debug make -j$(nproc)
 
 | 规则 | 说明 |
 |------|------|
-| 头文件/源文件分离 | 头文件在 `include/shijima-qt/*.hpp`，实现在 `src/app/*.cc` |
+| 头文件/源文件分离 | 头文件在 `include/shijima-qt/*.hpp`，实现在 `src/app/` 下按层组织 |
+| 分层结构 | `src/app/core/` (基础能力), `src/app/runtime/` (运行时), `src/app/ui/` (界面) |
+| 文件扩展名 | 源文件用 `.cc`（不是 `.cpp`），头文件用 `.hpp` |
+| 头文件保护 | 使用 `#pragma once` |
+| License 头 | 每个源文件/头文件顶部包含 GPLv3 许可证样板 |
+
+### 实现文件命名 / Implementation Naming
+
+采用 **"主体 + 职责"** 的命名方式将大型类拆分为多个职责切片：
+
+| 命名模式 | 示例 | 所属层 | 说明 |
+|----------|------|--------|------|
+| `Manager*.cc` | `ManagerImportWorkflow.cc` | runtime | ShijimaManager 的职责切片 |
+| `MascotWidget*.cc` | `MascotWidgetRendering.cc` | ui/mascot | ShijimaWidget 的职责切片 |
+| `ShijimaWindow*.cc` | `ShijimaWindowBuilder.cc` | ui/manager | 管理器窗口相关 |
+| `ShijimaTray*.cc` | `ShijimaTrayIcon.cc` | ui/manager | 托盘图标相关 |
+
+> 这种命名便于按文件名直接定位业务边界，避免单文件过大。新增功能时请遵循此模式。
+
+| 规则 | 说明 |
+|------|------|
+| 头文件/源文件分离 | 头文件在 `include/shijima-qt/*.hpp`，实现在 `src/app/` 下按层组织 |
 | 文件扩展名 | 源文件用 `.cc`（不是 `.cpp`），头文件用 `.hpp` |
 | 头文件保护 | 使用 `#pragma once` |
 | License 头 | 每个源文件/头文件顶部包含 GPLv3 许可证样板 |
