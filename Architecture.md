@@ -9,6 +9,26 @@
 ```
 NeurolingsCE/
 ├── src/app/                  # Qt 应用层（按职责分为 core/runtime/ui 三层）
+│   ├── core/                 # 基础能力：资源加载、音效、HTTP API、压缩包导入、shijima引擎
+│   ├── runtime/              # 运行时：环境同步、导入流程、生命周期、管理器
+│   └── ui/                   # 界面：管理器窗口、托盘、桌宠窗口、对话框
+├── src/platform/Platform/    # 平台抽象层（Windows/Linux/macOS）
+├── include/shijima-qt/       # 公共头文件 + 嵌套UI转发头文件
+├── src/app/core/shijima-engine/ # 集成看板娘模拟引擎（原libshijima）
+├── libshimejifinder/         # [子模块] 资源包归档解压
+├── cpp-httplib/              # [子模块] HTTP 服务器（header-only）
+├── cmake/                    # CMake 辅助脚本（BundleDefaultMascot, GenerateLicenses）
+├── src/assets/               # 内置默认看板娘精灵图 + XML 配置
+├── src/packaging/            # 桌面入口、图标、.app 骨架
+├── src/tools/                # Shell 辅助脚本
+├── src/docs/                 # HTTP API 文档
+├── src/resources/            # Windows 资源文件（.rc）
+├── licenses/                 # 第三方许可证文本（构建时嵌入）
+├── dev-docker/               # Fedora Docker 镜像（Windows 交叉编译）
+└── .github/workflows/        # CI: debug (push/PR) + release (手动触发)
+```
+NeurolingsCE/
+├── src/app/                  # Qt 应用层（按职责分为 core/runtime/ui 三层）
 │   ├── core/                 # 基础能力：资源加载、音效、HTTP API、压缩包导入
 │   ├── runtime/              # 运行时：环境同步、导入流程、生命周期、管理器
 │   └── ui/                   # 界面：管理器窗口、托盘、桌宠窗口、对话框
@@ -277,6 +297,27 @@ timerEvent() (每 40ms = 25 FPS)
 ```
 
 ## 子模块关系 / Submodule Relations
+
+```
+NeurolingsCE (Qt App)
+  │
+  ├── shijima-engine (集成引擎 / Integrated)
+  │   ├── 看板娘行为模拟引擎
+  │   ├── XML 解析 (rapidxml)
+  │   ├── JavaScript 脚本 (duktape)
+  │   └── shijima::mascot::manager / factory / environment
+  │
+  ├── libshimejifinder [子模块 / Submodule]
+  │   ├── 资源包归档解压
+  │   └── 依赖 libunarr + libarchive
+  │
+  └── cpp-httplib [子模块 / Submodule]
+      └── HTTP 服务器/客户端 (header-only)
+```
+
+> **注意 / Note**: 
+> - libshijima **上游不接受**外部贡献（其 README 中明确声明）。本项目将引擎代码集成在 `src/app/core/shijima-engine/` 中，本地修复直接在此目录进行。
+> - 引擎使用 `#include <shijima/...>` 路径包含
 ## 代码组织约定 / Code Organization Conventions
 
 ### 分层结构 / Layered Structure

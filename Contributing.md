@@ -15,7 +15,8 @@
 
 ### 重要限制 / Important Limitations
 
-- **libshijima 不接受外部贡献** — 上游 README 中明确声明。作为只读子模块使用。
+- **libshijima 引擎已集成** — 位于 `src/app/core/shijima-engine/`，可以直接修改。注意上游 libshijima 不接受外部贡献。
+- **libshimejifinder 和 cpp-httplib** — 为只读子模块，修改请向对应的上游仓库提交。
 - **libshimejifinder 和 cpp-httplib** — 同为只读子模块。
 - 修改子模块代码请向对应的上游仓库提交。
 

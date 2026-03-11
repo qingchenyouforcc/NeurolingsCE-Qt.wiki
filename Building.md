@@ -33,7 +33,9 @@ cd NeurolingsCE
 git submodule update --init --recursive
 ```
 
-> **子模块 / Submodules**: 项目包含三个 git 子模块（libshijima, libshimejifinder, cpp-httplib），必须完成初始化才能编译。
+> **子模块 / Submodules**: 项目包含两个 git 子模块（libshimejifinder, cpp-httplib），必须完成初始化才能编译。
+> 
+> 注意：libshijima 引擎已集成到 `src/app/core/shijima-engine/`，不再是子模块。
 
 ## 双构建系统 / Dual Build Systems
 

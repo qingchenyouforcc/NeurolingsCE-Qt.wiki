@@ -38,10 +38,11 @@ NeurolingsCE 使用 GitHub Actions 进行 CI/CD，包含两个工作流：
 
 ### Windows (Docker 交叉编译)
 1. Checkout 代码（含递归子模块）
+2. 缓存/构建 Docker 镜像 (`docker-fedora-42-qt6-mingw`)
 2. 获取完整的 git 历史（libshijima 需要 commit count）
-3. 缓存/构建 Docker 镜像 (`docker-fedora-42-qt6-mingw`)
+3. 在 Docker 中执行 `mingw64-make -j$(nproc)` (debug)
 4. 在 Docker 中执行 `mingw64-make -j$(nproc)` (debug)
-5. 上传 `shijima-qt.exe` 作为 artifact（保留 1 天）
+4. 上传 `shijima-qt.exe` 作为 artifact（保留 1 天）
 
 ### Linux (x86_64 + arm64)
 1. Checkout 代码
@@ -90,6 +91,16 @@ NeurolingsCE 使用 GitHub Actions 进行 CI/CD，包含两个工作流：
 | MacPorts Qt6 | `macos-14-macports-qt6` | 缓存整个 `/opt/local` 目录 |
 
 ## 子模块处理 / Submodule Handling
+
+CI 中自动递归克隆所有子模块：
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    submodules: 'recursive'
+```
+
+子模块包括 `libshimejifinder` 和 `cpp-httplib`。shijima 引擎已集成在 `src/app/core/shijima-engine/`，不再是子模块。
 
 CI 中需要特别处理子模块的 git 历史：
 

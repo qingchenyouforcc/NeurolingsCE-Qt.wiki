@@ -55,6 +55,11 @@
 
 | 依赖 | 用途 |
 |------|------|
+| shijima-engine | 看板娘模拟引擎（XML解析、行为逻辑、duktape脚本），位于 `src/app/core/shijima-engine/` |
+| [libshimejifinder](https://github.com/pixelomer/libshimejifinder) | 看板娘资源包解压导入 |
+| [cpp-httplib](https://github.com/yhirose/cpp-httplib) | HTTP 服务端/客户端（header-only） |
+| [Qt 6](https://www.qt.io/) | GUI 框架 |
+|------|------|
 | [libshijima](https://github.com/pixelomer/libshijima) | 看板娘模拟引擎（XML 解析、行为逻辑、duktape 脚本） |
 | [libshimejifinder](https://github.com/pixelomer/libshimejifinder) | 看板娘资源包解压导入 |
 | [cpp-httplib](https://github.com/yhirose/cpp-httplib) | HTTP 服务端/客户端（header-only） |
