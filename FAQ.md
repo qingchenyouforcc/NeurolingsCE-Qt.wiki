@@ -1,164 +1,126 @@
-# 常见问题 / FAQ
+# 常见问题
 
-常见问题及解答。
+本页只保留使用和开发中最容易遇到、且值得单独回答的问题。
 
-> Frequently asked questions and answers.
+## 使用相关
 
----
+### NeurolingsCE 和 Shijima-Qt 是什么关系？
 
-## 通用问题 / General
+NeurolingsCE 是基于 Shijima-Qt 深度修改而来的项目。当前仓库中还集成了桌宠模拟引擎源码，所以很多引擎级修复可以直接在本仓库内完成。
 
-### Q: NeurolingsCE 和 Shijima-Qt 有什么关系？
+### 支持哪些模板格式？
 
-NeurolingsCE 是 [Shijima-Qt](https://github.com/pixelomer/Shijima-Qt) 的 fork（分支），在其基础上进行了大量修改和功能增强。核心模拟引擎 libshijima 仍来自上游。
+核心兼容目标是 Shimeji-ee 风格资源包。导入器还会自动识别若干常见 ZIP 布局，但不是所有历史资源包都能无改动导入。
 
-> NeurolingsCE is a fork of Shijima-Qt with extensive modifications. The core simulation engine (libshijima) remains from upstream.
+### 可以同时运行多个桌宠吗？
 
-### Q: NeurolingsCE 支持哪些看板娘格式？
+可以。你可以同时召唤多个实例，甚至来自不同模板。
 
-兼容 **Shimeji-ee** 格式的资源包。只要包含 `actions.xml`、`behaviors.xml` 和 `img/shime*.png` 精灵图的资源包就能使用。
+### 可以同时运行多个 NeurolingsCE 运行时吗？
 
-### Q: 可以同时运行多个看板娘吗？
+不可以。程序是单实例设计，但单实例里可以管理多个桌宠实例。
 
-可以。你可以生成同一资源包的多个实例，也可以同时运行不同资源包的看板娘。
+### 桌宠帧率是多少？
 
-### Q: 看板娘的帧率是多少？
+当前设计基于 25 FPS。
 
-固定 **25 FPS**，这是 libshijima 的设计决定，硬编码在引擎中。
+## 平台相关
 
-### Q: 能同时运行多个 NeurolingsCE 实例吗？
+### Windows 启动时提示缺少 `Qt6Guid.dll` 或其他 Qt DLL
 
-不能。NeurolingsCE 使用单实例机制——启动时会检查 `127.0.0.1:32456` 端口。如果已有实例运行，新进程会提示并退出。
+这通常说明运行时 DLL 没有部署到程序目录。
 
----
+优先处理方式：
 
-## Windows 问题 / Windows Issues
+1. 确认 CMake 构建时找到了 `windeployqt`
+2. 或把 Qt `bin` 路径加入 `PATH`
+3. 或手动部署 Qt 运行时
 
-### Q: 启动时提示 "缺少 Qt6Guid.dll" 或其他 DLL
+### Linux 下为什么前台窗口联动不工作？
 
-**原因**: Qt 运行时 DLL 未部署到程序目录。
+先确认你所处的桌面环境：
 
-**解决方案**:
-1. 使用 CMake 构建时，确保 `windeployqt` 可用（CMake 会自动调用）
-2. 或手动运行：`windeployqt NeurolingsCE.exe`
-3. 或将 Qt 的 `bin` 目录添加到系统 PATH
+- KDE Plasma 6：通常开箱即用
+- GNOME 46：首次运行后一般需要重新登录一次
+- 其他桌面环境：这项能力可能不可用
 
-### Q: 编译时提示 "Detected 32-bit MSVC toolchain"
+### Wayland 下为什么表现奇怪？
 
-**原因**: 使用了 32 位的 MSVC 工具链。
+项目的桌宠定位能力与传统桌面窗口模型强相关。在 Linux 上通常会退回到更可行的兼容路径，而不是按原生 Wayland 桌宠模型工作。
 
-**解决方案**: 项目仅支持 x64。请使用 "x64 Native Tools Command Prompt" 或在 Visual Studio 中选择 x64 平台。
+### macOS 上为什么拿不到前台窗口信息？
 
-### Q: 看板娘出现在任务栏 / Alt-Tab 中
+通常是 Accessibility 权限没有授予。
 
-正常情况下看板娘使用 `WS_EX_TOOLWINDOW` 窗口样式，不会出现在任务栏和 Alt-Tab 中。如果出现此问题，可能是某些第三方工具干扰了窗口属性。
+处理方式：
 
----
+1. 打开“系统设置 → 隐私与安全 → 辅助功能”
+2. 给 `NeurolingsCE.app` 或启动它的终端授予权限
+3. 重新启动应用
 
-## Linux 问题 / Linux Issues
+## 模板与导入
 
-### Q: GNOME 上看板娘无法追踪前台窗口
+### 导入成功了，但模板没有出现在列表里
 
-**原因**: GNOME 需要安装 Shell 扩展来获取前台窗口信息。
+优先怀疑：
 
-**解决方案**:
-1. 首次运行 NeurolingsCE 后，程序会自动安装扩展
-2. **需要重新登录**（注销再登录）以重启 GNOME Shell
-3. 重新启动 NeurolingsCE
+- XML 语法有问题
+- 模板目录名不规范
+- 导入后的目录结构仍不符合运行时加载要求
 
-### Q: KDE 上看板娘窗口追踪不工作
+请先看 [导入桌宠模板](Importing-Mascots)。
 
-KDE 窗口追踪通过 KWin 脚本实现。确保：
-1. 使用的是 KDE Plasma 6
-2. KWin 脚本服务正常运行（DBus 可达）
+### 模板目录为什么要求 `.mascot` 后缀？
 
-### Q: 在 Wayland 下运行出问题
+这是当前运行时识别模板目录的重要规则之一。手动复制模板时尤其容易遗漏。
 
-NeurolingsCE **强制使用 X11**（设置 `WAYLAND_DISPLAY=""`），因为看板娘需要在桌面任意位置定位，这在原生 Wayland 下不可行。
+## CLI 与 API
 
-如果你使用 Wayland，程序会自动通过 XWayland 运行。确保 XWayland 已安装。
+### CLI 是不是通过 HTTP 控制程序？
 
-### Q: 其他桌面环境（如 XFCE、i3）能用吗？
+现在不是。CLI 默认通过本地控制接口与运行时通信，HTTP API 仍然独立存在，但不是 CLI 的主通道。
 
-可以运行，但窗口追踪功能不可用。看板娘仍可在桌面上活动，只是无法与前台窗口互动。
+### `label` 和桌宠实例 `id` 有什么区别？
 
----
+- `id` 是运行时实例 ID
+- `label` 是 CLI 面向用户的标签
 
-## macOS 问题 / macOS Issues
+`label` 会在运行时重启后失效。
 
-### Q: 看板娘无法追踪前台窗口
+### API 没响应怎么办？
 
-**原因**: 缺少辅助功能权限。
+按这个顺序排查：
 
-**解决方案**:
-1. 打开 **系统设置 → 隐私与安全 → 辅助功能**
-2. 将 NeurolingsCE（或 Terminal，如果从终端运行）添加到列表中并启用
-3. 重启应用
+1. 确认运行时确实在运行
+2. 访问 `http://127.0.0.1:32456/shijima/api/v1/ping`
+3. 检查端口 `32456` 是否被其他程序占用
 
-### Q: 最低支持的 macOS 版本是什么？
+## 构建相关
 
-macOS 13 (Ventura)。
+### CMake 找不到 Qt6
 
----
+显式传入 `Qt6_DIR`、`CMAKE_PREFIX_PATH` 或 `QTDIR`。
 
-## 构建问题 / Build Issues
+### MSVC 报 32 位工具链错误
 
-### Q: CMake 找不到 Qt6
+请切换到 x64 工具链。项目当前不支持 32 位 MSVC。
 
-设置 Qt 路径：
-```bash
-cmake -B build -DQt6_DIR=/path/to/Qt/6.8.x/gcc_64/lib/cmake/Qt6
-# 或
-cmake -B build -DCMAKE_PREFIX_PATH=/path/to/Qt/6.8.x/gcc_64
-# 或设置环境变量
-export QTDIR=/path/to/Qt/6.8.x/gcc_64
-```
+### `Qt6::Multimedia` 或 Qt LinguistTools 缺失会怎样？
 
-### Q: 子模块克隆失败
+- 缺少 `Qt6::Multimedia`：通常退化为无音效构建
+- 缺少 LinguistTools：翻译不会被编译进产物
+
+### 子模块初始化不完整
+
+请重新执行：
 
 ```bash
-# 确保递归初始化
 git submodule update --init --recursive
-
-# 如果 SSH 不通，可能需要改用 HTTPS
-# 编辑 .gitmodules 将 git@ 改为 https://
 ```
 
-### Q: libshimejifinder 在 MSVC 上编译失败
-
-这是预期行为。MSVC 构建默认关闭 libshimejifinder（`SHIJIMA_WITH_SHIMEJIFINDER=OFF`）。程序使用内置的 `SimpleZipImporter` 作为替代，支持 `.zip` 格式的导入。
-
-### Q: Qt LinguistTools 找不到
-
-确保安装了 Qt 的 LinguistTools 模块：
-- **Linux**: `sudo apt install qt6-tools-dev qt6-l10n-tools`
-- **macOS**: MacPorts Qt6 默认包含
-- **MSVC**: 确保 Qt 安装时选择了 "Qt Linguist" 组件
-
-如果确实缺少，构建会发出警告但不会失败，只是翻译不会被编译和嵌入。
-
----
-
-## HTTP API 问题 / HTTP API Issues
-
-### Q: API 无响应
-
-确保：
-1. NeurolingsCE 正在运行
-2. 访问 `http://127.0.0.1:32456/shijima/api/v1/ping` 应返回响应
-3. 端口 32456 没有被其他程序占用
-
-### Q: 端口被占用
-
-如果端口 32456 已被其他程序占用，NeurolingsCE 可能无法正常启动。需要先关闭占用该端口的程序。
-
-> **当前限制 / Current Limitation**: 端口号目前是硬编码的，不可配置。
-
----
-
-## 相关页面 / Related Pages
+## 下一步阅读
 
 - [快速开始](Getting-Started)
+- [导入桌宠模板](Importing-Mascots)
+- [HTTP API 与 CLI](HTTP-API)
 - [构建指南](Building)
-- [HTTP API](HTTP-API)
-- [平台抽象层](Platform-Abstraction)

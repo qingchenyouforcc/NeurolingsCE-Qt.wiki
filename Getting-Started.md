@@ -1,108 +1,89 @@
-# 快速开始 / Getting Started
+# 快速开始
 
-本页面帮助你快速上手使用 NeurolingsCE。
+本页帮助你尽快把 NeurolingsCE 跑起来，并完成第一次导入、召唤和关闭桌宠。
 
-> This page helps you get started with NeurolingsCE quickly.
+## 1. 下载与你会拿到什么
 
-## 下载安装 / Download & Install
+请先前往 [Releases](https://github.com/qingchenyouforcc/NeurolingsCE/releases/latest) 下载对应平台的发布包。
 
-### 下载 / Download
+| 平台 | 常见产物 | 说明 |
+|------|------|------|
+| Windows | `NeurolingsCE.exe`、`NeurolingsCE-cli.exe`、Qt DLL | 仅支持 x64 |
+| Linux | `NeurolingsCE.AppImage` 或发布目录 | 发布目录通常同时包含 GUI 程序、CLI 和 `libunarr.so.1` |
+| macOS | `NeurolingsCE.app` 与 CLI | 最低系统版本 macOS 13 |
 
-前往 [Releases 页面](https://github.com/qingchenyouforcc/NeurolingsCE/releases/latest) 下载对应平台的版本：
-
-| 平台 | 文件格式 | 架构 |
-|------|---------|------|
-| Windows | `.exe` + DLL 文件夹 | x86_64 |
-| Linux | `.AppImage` 或二进制 + `libunarr.so.1` | x86_64 / arm64 |
-| macOS | `.app` 应用包 | arm64 |
+## 2. 首次运行
 
 ### Windows
 
-1. 下载 `release-windows-x86_64` 压缩包
-2. 解压到任意目录
-3. 双击 `NeurolingsCE.exe`（或旧名 `shijima-qt.exe`）运行
-
-> **注意 / Note**: 仅支持 64 位 Windows。已在 Windows 11 上测试，Windows 10 应该也兼容。
+1. 解压发布包到任意目录。
+2. 运行 `NeurolingsCE.exe`。
+3. 如果你是从构建目录直接运行，确保 Qt 运行时 DLL 已正确部署。
 
 ### Linux
 
-**AppImage（推荐）：**
+AppImage 方式：
 
 ```bash
 chmod +x NeurolingsCE.AppImage
 ./NeurolingsCE.AppImage
 ```
 
-**手动安装：**
+如果你使用发布目录中的可执行文件，通常需要把 GUI 程序、CLI 和 `libunarr.so.1` 保持在同一个发布目录里。
 
-```bash
-# 将二进制文件放到系统路径
-sudo install -Dm755 shijima-qt /usr/local/bin/shijima-qt
-sudo install -Dm755 libunarr.so.1 /usr/local/lib/libunarr.so.1
-```
+桌面环境说明：
 
-**桌面环境支持 / Desktop Environment Support：**
-- **KDE Plasma 6** — 窗口追踪开箱即用，对用户透明
-- **GNOME 46** — 首次运行后需要**重新登录**以激活 Shell 扩展
-- **其他 DE** — 窗口追踪功能不可用，但看板娘仍可在桌面上运行
+- KDE Plasma 6：前台窗口追踪基本可直接工作。
+- GNOME 46：首次运行后通常需要重新登录一次，让 Shell 扩展生效。
+- 其他桌面环境：程序仍可运行，但前台窗口联动能力可能不可用。
 
 ### macOS
 
-1. 下载 `NeurolingsCE.app`
-2. 拖入 `/Applications` 目录
-3. 首次运行时需在 **系统设置 → 隐私与安全 → 辅助功能** 中授予权限
-4. 最低系统版本：macOS 13 (Ventura)
+1. 将 `NeurolingsCE.app` 放入 `/Applications` 或任意常用目录。
+2. 首次运行后，如果需要前台窗口追踪，请到“系统设置 → 隐私与安全 → 辅助功能”授予权限。
+3. 如果你从 Terminal 启动，也可能需要给 Terminal 授权。
 
-## 首次使用 / First Run
+## 3. 第一次启动后会发生什么
 
-### 启动 / Launching
+程序启动时会先检查本地运行时是否已存在。
 
-启动后，NeurolingsCE 会：
+- 如果本机已经有一个 NeurolingsCE 实例在运行，新实例不会再起第二份运行时。
+- 如果当前没有运行时，程序会启动管理器窗口，并加载默认桌宠模板。
 
-1. 检查是否已有实例在运行（通过 HTTP ping `127.0.0.1:32456`）
-2. 如果没有，显示管理器主窗口和一只默认看板娘
+这是单实例程序。你可以同时运行多个桌宠实例，但不能同时运行多个独立运行时。
 
-> **单实例机制 / Single Instance**: 同一时间只能运行一个 NeurolingsCE 实例。如果已有实例运行，新启动的进程会提示并退出。
+## 4. 最常用的基础操作
 
-### 管理器窗口 / Manager Window
-
-管理器窗口是主控制界面，包含：
-
-- **看板娘列表** — 显示已加载的看板娘资源包
-- **工具栏** — 生成、导入、删除看板娘等操作
-- **窗口模式切换** — 在桌面模式和沙盒窗口模式间切换
-
-### 基本操作 / Basic Operations
-
-| 操作 | 方法 |
+| 你想做什么 | 推荐方式 |
 |------|------|
-| 生成看板娘 | 在列表中选择看板娘，点击 "Spawn" 按钮，或双击列表项 |
-| 拖拽看板娘 | 鼠标左键按住看板娘拖动 |
-| 右键菜单 | 鼠标右键点击看板娘 |
-| 导入资源包 | 拖拽 `.zip` 到管理器窗口，或点击 "Import" 按钮 |
-| 关闭所有看板娘 | 右键菜单 → "Dismiss All" |
-| 退出程序 | 管理器窗口 → 关闭 / 退出 |
+| 导入模板 | 把 `.zip` 资源包拖到管理器窗口，或使用导入按钮 |
+| 召唤桌宠 | 在模板列表中双击，或选中后点击召唤 |
+| 拖动桌宠 | 鼠标左键拖动桌宠 |
+| 打开菜单 | 右键点击桌宠 |
+| 关闭单个桌宠 | 在右键菜单中关闭，或用 CLI 关闭 |
+| 关闭全部桌宠 | 管理器操作或 `NeurolingsCE-cli --close-all` |
 
-### 窗口模式 / Window Mode
+## 5. 模板、资源包和运行时的区别
 
-NeurolingsCE 支持两种运行模式：
+- 模板：已经安装到本机的桌宠包，可反复召唤。
+- 资源包：通常是待导入的 `.zip` 或原始目录。
+- 运行时：当前正在运行的 NeurolingsCE 主程序实例。
 
-- **桌面模式**（默认）— 看板娘在桌面上自由活动，可与其他窗口互动
-- **沙盒窗口模式** — 看板娘在独立窗口内运行，不影响其他窗口
+这几个概念分开理解，会更容易读懂后面的导入文档和 CLI 文档。
 
-可在管理器工具栏中切换。
+## 6. 如果你想用命令行或自动化
 
-### CLI 模式 / CLI Mode
+项目现在提供独立的 `NeurolingsCE-cli`。
 
-当传入命令行参数时，NeurolingsCE 进入 CLI 模式，通过 HTTP API 与正在运行的实例通信：
+- 模板管理命令可以独立运行。
+- 运行时控制命令会在需要时自动拉起 NeurolingsCE 运行时。
+- CLI 默认通过本地控制接口与运行时通信，不再把 HTTP 当作主通道。
 
-```bash
-# 调用正在运行实例的 API
-./NeurolingsCE <command> [args...]
-```
+请直接阅读 [HTTP API 与 CLI](HTTP-API)。
 
-## 下一步 / Next Steps
+## 7. 下一步建议
 
-- [导入看板娘资源包 / Importing Mascots](Importing-Mascots)
-- [通过 HTTP API 控制看板娘](HTTP-API)
-- [从源码构建](Building)
+- 想导入更多模板：看 [导入桌宠模板](Importing-Mascots)
+- 想用脚本或 agent 控制：看 [HTTP API 与 CLI](HTTP-API)
+- 想自己编译：看 [构建指南](Building)
+- 遇到平台问题：看 [常见问题](FAQ)

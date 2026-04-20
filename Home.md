@@ -1,67 +1,69 @@
 # NeurolingsCE Wiki
 
-**NeurolingsCE** 是一个跨平台桌面看板娘（Shimeji）模拟应用，基于 [Shijima-Qt](https://github.com/pixelomer/Shijima-Qt) 深度修改而来。使用 C++17 / Qt6 构建，支持 Windows、Linux 和 macOS。
+本页帮助你快速判断 NeurolingsCE 是什么、能做什么，以及你下一步该看哪一页。
 
-> **NeurolingsCE** is a cross-platform desktop mascot (Shimeji) simulator, extensively modified from [Shijima-Qt](https://github.com/pixelomer/Shijima-Qt). Built with C++17 / Qt6, supporting Windows, Linux, and macOS.
+NeurolingsCE 是一个跨平台桌宠（看板娘 / Shimeji）运行与管理程序，基于 Shijima-Qt 深度修改而来，使用 C++17 / Qt6 构建，支持 Windows、Linux 和 macOS。
 
----
+## 一句话了解项目
 
-## 功能特性 / Features
+- 运行桌宠模板，兼容常见 Shimeji-ee 资源包。
+- 提供 GUI 管理器、独立 `NeurolingsCE-cli`、HTTP API 和本地控制接口。
+- 支持拖放导入模板、窗口模式、多显示器、自定义缩放、可选音效。
+- 当前已内置简体中文翻译资源，不再只是“未来计划”。
 
-| 功能 | 说明 |
+## 你应该先看哪一页
+
+### 如果你是普通用户
+
+- [快速开始](Getting-Started)：下载、首次启动、基础操作。
+- [导入桌宠模板](Importing-Mascots)：导入 ZIP、模板目录、失败排查。
+- [常见问题](FAQ)：平台权限、端口占用、启动失败等高频问题。
+
+### 如果你是自动化或 agent 用户
+
+- [HTTP API 与 CLI](HTTP-API)：HTTP 接口、`NeurolingsCE-cli`、`--json`、自动拉起运行时。
+
+### 如果你是开发者
+
+- [构建指南](Building)：Windows / Linux / macOS 的真实构建方式。
+- [架构概览](Architecture)：启动链路、`core/runtime/ui` 分层、平台层职责。
+- [仓库导览](Repository-Map)：想改某块功能时该先看哪里。
+- [贡献指南](Contributing)：代码约定、可改边界、提交前自检。
+
+## 当前支持与已知边界
+
+| 主题 | 现状 |
 |------|------|
-| 跨平台 | Windows (x64) / Linux (x86_64, arm64) / macOS (arm64) |
-| 看板娘兼容 | 兼容 Shimeji-ee 格式资源包 |
-| 拖放导入 | 直接拖拽 `.zip` 看板娘压缩包到窗口即可导入 |
-| 窗口模式 | 可在独立沙盒窗口中运行看板娘 |
-| 鼠标交互 | 拖拽移动、右键菜单操作 |
-| HTTP REST API | 内置 API 接口，可通过外部程序控制看板娘 |
-| 多语言 | 支持英文和简体中文 |
-| 音效 | 可选的 Qt Multimedia 音效支持 |
-| 多显示器 | 支持多屏幕环境 |
-| 自定义缩放 | 可调整看板娘的显示大小 |
+| 平台 | Windows x64、Linux x86_64/arm64、macOS arm64 |
+| 桌宠格式 | 兼容 Shimeji-ee 资源包；也支持部分自动识别导入布局 |
+| 运行实例 | 单实例；启动时会检测本地运行时是否已存在 |
+| 控制方式 | GUI、HTTP API、本地控制接口、`NeurolingsCE-cli` |
+| Linux 前台窗口追踪 | KDE Plasma 6 与 GNOME 46 有专用实现；其他桌面环境功能受限 |
+| macOS 前台窗口追踪 | 需要 Accessibility 权限 |
+| 音效 | 依赖 `SHIJIMA_USE_QTMULTIMEDIA`，构建时可关闭 |
 
-## 快速导航 / Quick Navigation
+## 项目入口
 
-### 用户指南 / User Guide
-- **[快速开始 / Getting Started](Getting-Started)** — 下载、安装与首次使用
-- **[导入看板娘资源包 / Importing Mascots](Importing-Mascots)** — 如何导入和管理看板娘资源包
-- **[HTTP API](HTTP-API)** — 通过 REST API 控制看板娘
-- **[常见问题 / FAQ](FAQ)** — 常见问题解答
-
-### 看板娘资源包 / Mascot Packs
-- **[资源包制作指南 / Pack Creation Guide](Mascot-Packs)** — 看板娘资源包格式详解与自制教程
-
-### 开发者指南 / Developer Guide
-- **[构建指南 / Building](Building)** — 从源码编译项目
-- **[架构概览 / Architecture](Architecture)** — 项目整体架构与核心类
-- **[平台抽象层 / Platform Abstraction](Platform-Abstraction)** — 跨平台实现细节
-- **[国际化 / Internationalization](Internationalization)** — 多语言翻译指南
-- **[CI/CD](CI-CD)** — 持续集成与发布流程
-- **[贡献指南 / Contributing](Contributing)** — 如何参与项目开发
-
-## 项目信息 / Project Info
-
-| 项目 | 信息 |
+| 入口 | 用途 |
 |------|------|
-| 仓库 | [github.com/qingchenyouforcc/NeurolingsCE](https://github.com/qingchenyouforcc/NeurolingsCE) |
-| 许可证 | [GNU General Public License v3.0](https://github.com/qingchenyouforcc/NeurolingsCE/blob/main/LICENSE) |
-| 作者 | [轻尘呦](https://space.bilibili.com/178381315) |
-| 上游项目 | [pixelomer/Shijima-Qt](https://github.com/pixelomer/Shijima-Qt) |
-| 反馈 QQ 群 | 423902950 |
-| 交流 QQ 群 | 125081756 |
+| 主仓库 | [github.com/qingchenyouforcc/NeurolingsCE](https://github.com/qingchenyouforcc/NeurolingsCE) |
+| Release | [最新版本](https://github.com/qingchenyouforcc/NeurolingsCE/releases/latest) |
+| 问题反馈 | [GitHub Issues](https://github.com/qingchenyouforcc/NeurolingsCE/issues) |
+| 许可证 | [GPLv3](https://github.com/qingchenyouforcc/NeurolingsCE/blob/main/LICENSE) |
 
-## 核心依赖 / Core Dependencies
+## 核心组成
 
-| 依赖 | 用途 |
+| 组件 | 作用 |
 |------|------|
-| shijima-engine | 看板娘模拟引擎（XML解析、行为逻辑、duktape脚本），位于 `src/app/core/shijima-engine/` |
-| [libshimejifinder](https://github.com/pixelomer/libshimejifinder) | 看板娘资源包解压导入 |
-| [cpp-httplib](https://github.com/yhirose/cpp-httplib) | HTTP 服务端/客户端（header-only） |
-| [Qt 6](https://www.qt.io/) | GUI 框架 |
-|------|------|
-| [libshijima](https://github.com/pixelomer/libshijima) | 看板娘模拟引擎（XML 解析、行为逻辑、duktape 脚本） |
-| [libshimejifinder](https://github.com/pixelomer/libshimejifinder) | 看板娘资源包解压导入 |
-| [cpp-httplib](https://github.com/yhirose/cpp-httplib) | HTTP 服务端/客户端（header-only） |
-| [Qt 6](https://www.qt.io/) | GUI 框架 |
-| [miniz](https://github.com/richgel999/miniz) | 轻量级 ZIP 解压库（用于 SimpleZipImporter） |
+| `src/app/core/shijima-engine/` | 集成的桌宠模拟引擎 |
+| `libshimejifinder/` | 资源包解压与导入 |
+| `cpp-httplib/` | HTTP 服务端/客户端 |
+| `ElaWidgetTools/` | GUI 组件库，构建时会参与主程序 |
+| `translations/` | 当前翻译资源 |
+
+## 下一步阅读
+
+- [快速开始](Getting-Started)
+- [HTTP API 与 CLI](HTTP-API)
+- [构建指南](Building)
+- [架构概览](Architecture)

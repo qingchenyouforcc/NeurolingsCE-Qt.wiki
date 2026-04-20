@@ -1,248 +1,201 @@
-# 架构概览 / Architecture
+# 架构概览
 
-本文档介绍 NeurolingsCE 的整体代码架构和核心组件。
+本页帮助你快速建立对代码库的正确心智模型，尤其是启动链路、运行时分层和“改什么去哪里”。
 
-> This document provides an overview of the NeurolingsCE codebase architecture and core components.
+## 先看整体结构
 
----
-
-## 目录结构 / Directory Structure
-
-```
+```text
 NeurolingsCE/
-├── src/app/                    # Qt 应用层（按职责分层）
-│   ├── core/                   # 基础能力：资源加载、音效、HTTP API、导入、shijima引擎
-│   │   └── shijima-engine/     # 集成的看板娘模拟引擎（原 libshijima）
-│   ├── runtime/                # 运行时：环境同步、生命周期、导入流程
-│   └── ui/                     # 界面：管理器窗口、托盘、看板娘窗口、对话框
-│
-├── src/platform/Platform/      # 平台抽象层（Windows/Linux/macOS）
-├── include/shijima-qt/         # 公共头文件
-│
-├── libshimejifinder/           # [子模块] 资源包解压导入
-├── cpp-httplib/                # [子模块] HTTP 服务器（header-only）
-│
-├── cmake/                      # CMake 辅助脚本
-├── src/assets/                 # 内置默认看板娘资源
-├── src/packaging/              # 桌面入口、图标、安装包配置
-├── licenses/                   # 第三方许可证文本
-├── dev-docker/                 # Docker 交叉编译环境
-└── .github/workflows/          # CI/CD 配置
+├── src/app/                     # Qt 应用层
+│   ├── core/                    # 基础能力：资源、命令、本地控制、HTTP、音效、引擎
+│   ├── runtime/                 # 运行时：生命周期、环境同步、导入流程
+│   └── ui/                      # 管理器界面、桌宠窗口、菜单、对话框、部件
+├── src/platform/Platform/       # 平台抽象层
+├── include/shijima-qt/          # 公共头文件
+├── src/app/core/shijima-engine/ # 集成的桌宠模拟引擎
+├── libshimejifinder/            # 导入与解压
+├── cpp-httplib/                 # HTTP 库
+├── ElaWidgetTools/              # GUI 组件库
+├── translations/                # 当前翻译资源
+└── src/docs/HTTP-API.md         # 接口真源文档
 ```
 
----
+## 启动链路
 
-## 架构分层 / Architecture Layers
+当前仓库的主入口在 `src/app/main.cc`，启动流程可以概括成这样：
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        应用层 / App Layer                    │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
-│  │     UI      │  │   Runtime   │  │        Core         │  │
-│  │  界面渲染    │  │  生命周期    │  │  资源/HTTP/引擎      │  │
-│  └──────┬──────┘  └──────┬──────┘  └──────────┬──────────┘  │
-└─────────┼────────────────┼────────────────────┼─────────────┘
-          │                │                    │
-┌─────────┼────────────────┼────────────────────┼─────────────┐
-│         │        平台抽象层 / Platform Layer   │             │
-│         │     ┌─────────────────────────┐      │             │
-│         └────►│   Platform (Windows/    │◄─────┘             │
-│               │   Linux/macOS)          │                    │
-│               └─────────────────────────┘                    │
-└─────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 核心组件 / Core Components
-
-### 1. ShijimaManager（应用管理器）
-
-**位置**: `src/app/runtime/Manager*.cc` + `include/shijima-qt/ShijimaManager.hpp`
-
-全局单例，继承 `PlatformWidget<QMainWindow>`，是整个应用的中央控制器。
-
-**职责切片文件**:
-
-| 文件 | 职责 |
-|------|------|
-| `ManagerWindowSetup.cc` | 管理器窗口初始化 |
-| `ManagerLifecycle.cc` | 看板娘生成/销毁 |
-| `ManagerMascotRuntime.cc` | 看板娘运行时调度 |
-| `ManagerEnvironmentSync.cc` | 多屏幕环境同步 |
-| `ManagerImportWorkflow.cc` | 资源包导入流程 |
-| `ManagerTickLoop.cc` | 主循环定时器 |
-
-**核心功能**:
-
-| 方法 | 说明 |
-|------|------|
-| `spawn(name)` | 生成指定看板娘 |
-| `killAll()` | 销毁所有看板娘 |
-| `tick()` | 主循环回调（25 FPS） |
-| `import(path)` | 导入资源包 |
-
----
-
-### 2. ShijimaWidget（看板娘窗口）
-
-**位置**: `src/app/ui/mascot/MascotWidget*.cc` + `include/shijima-qt/ShijimaWidget.hpp`
-
-每个看板娘实例对应一个透明无边框窗口，继承 `PlatformWidget<QWidget>`。
-
-**职责切片**:
-
-| 文件 | 职责 |
-|------|------|
-| `MascotWidgetRendering.cc` | 渲染与绘制 |
-| `MascotWidgetInteraction.cc` | 鼠标交互、右键菜单 |
-| `MascotWidgetTick.cc` | 帧更新、状态推进 |
-
-**特性**:
-- **渲染**: `paintEvent()` 绘制精灵图，支持镜像
-- **交互**: 拖拽移动、右键菜单
-- **Hit 测试**: `pointInside()` 精确点击检测
-- **Fall-Through**: 坠落超过 700px 时穿越任务栏
-
----
-
-### 3. shijima-engine（模拟引擎）
-
-**位置**: `src/app/core/shijima-engine/`
-
-集成的看板娘行为模拟引擎（原 libshijima），负责：
-- XML 行为定义解析
-- JavaScript 脚本执行（duktape）
-- 物理模拟（重力、碰撞）
-- 行为树执行
-
-**命名空间**: `shijima::mascot::`
-
-**包含路径**: `#include <shijima/...>`
-
-> 注：上游 libshijima 不接受外部贡献，本项目将引擎集成在源码树内，便于本地修复。
-
----
-
-### 4. 支持组件 / Supporting Components
-
-| 组件 | 位置 | 说明 |
-|------|------|------|
-| **MascotData** | `src/app/core/mascot/` | 单个资源包的数据封装 |
-| **AssetLoader** | `src/app/core/assets/` | 精灵图加载与缓存 |
-| **ShijimaHttpApi** | `src/app/core/http/` | HTTP REST API 服务器 |
-| **SoundEffectManager** | `src/app/core/audio/` | 音效播放（可选） |
-| **SimpleZipImporter** | `src/app/core/import/` | ZIP 资源包导入 |
-
----
-
-## 数据流 / Data Flow
-
-### 启动流程
-
-```
+```text
 main()
-  │
-  ├── 单实例检查 (HTTP ping :32456)
-  │   ├── 成功 → 退出
-  │   └── 失败 → 继续
-  │
-  ├── Platform::initialize()
-  ├── QApplication 创建
-  │
-  ├── ShijimaManager::defaultManager()->show()
-  │   ├── 加载默认看板娘
-  │   ├── 扫描 mascots/ 目录
-  │   ├── 启动 HTTP API
-  │   └── 启动 tick 循环 (25 FPS)
-  │
-  └── app.exec()
+  -> 判断是否是 CLI 调用
+  -> CLI 调用：进入 QCoreApplication + shijimaRunCli()
+  -> GUI 调用：Platform::initialize()
+  -> 创建 QApplication
+  -> 检查本地运行时是否已存在
+  -> 创建 ShijimaManager
+  -> 显示管理器窗口或进入 CLI runtime 模式
 ```
 
-### Tick 循环
+关键点：
 
+- `shijimaShouldRunCli()` 会把 CLI 和 GUI 分流开。
+- GUI 侧的单实例检查已经优先走本地控制接口 ping，而不是旧文档里那种“CLI 依赖 HTTP”叙述。
+- 当 CLI 需要控制运行时但当前没有现成实例时，运行时可以被自动拉起。
+
+## `src/app` 的真实分层
+
+### `src/app/core/`
+
+放基础能力和跨界面共用能力。
+
+常见内容：
+
+- `assets/`：模板资源、图片与缓存装载
+- `audio/`：`SoundEffectManager`
+- `commands/`：桌宠命令服务
+- `http/`：`ShijimaHttpApi`
+- `localipc/`：本地控制接口
+- `shijima-engine/`：集成的引擎源码
+
+### `src/app/runtime/`
+
+放 `ShijimaManager` 的运行时职责切片。
+
+常见文件：
+
+- `ManagerLifecycle.cc`
+- `ManagerMascotRuntime.cc`
+- `ManagerEnvironmentSync.cc`
+- `ManagerImportWorkflow.cc`
+
+这些文件负责桌宠生成与销毁、环境同步、模板导入、运行时调度等。
+
+### `src/app/ui/`
+
+放界面和交互实现。
+
+常见部分：
+
+- `ManagerWindowSetup.cc`
+- `ManagerUiActions.cc`
+- `ManagerTrayIcon.cc`
+- `ui/mascot/`：桌宠窗口绘制与交互
+- `ui/menus/`：右键菜单
+- `ui/dialogs/`：检查器、许可证、进度框
+- `ui/widgets/`：如气泡组件
+
+## 核心对象
+
+### `ShijimaManager`
+
+它是整个应用的中心管理器，也是大多数“全局行为”的落点。
+
+主要职责：
+
+- 维护模板列表与已生成桌宠
+- 驱动运行时 tick
+- 响应导入流程
+- 协调 GUI、HTTP、本地控制接口与平台层
+
+如果你要改“应用级行为”，通常先从 `ShijimaManager` 相关文件看起。
+
+### `ShijimaWidget`
+
+每个桌宠实例对应一个窗口部件。
+
+典型职责拆分：
+
+- `MascotWidgetRendering.cc`：绘制与命中区域
+- `MascotWidgetInteraction.cc`：拖拽、点击、菜单
+- `MascotWidgetLifecycle.cc`：生命周期相关逻辑
+
+### `shijima-engine`
+
+位于 `src/app/core/shijima-engine/`，负责：
+
+- 解析 `actions.xml` 与 `behaviors.xml`
+- 维护动作与行为状态
+- 进行 25 FPS 节奏下的模拟推进
+- 执行脚本与物理行为
+
+这个引擎已经集成进仓库，因此本项目允许直接在这里做本地修复。
+
+## mascot 生命周期和 tick 机制
+
+可以把桌宠运行理解成一条持续循环：
+
+```text
+加载模板
+  -> 生成桌宠实例
+  -> 每 tick 同步环境
+  -> 推进引擎状态
+  -> 重绘窗口
+  -> 响应交互 / HTTP / CLI / 本地控制命令
 ```
-timerEvent() [每 40ms = 25 FPS]
-  │
-  ├── updateEnvironment()      # 同步屏幕/窗口信息
-  │
-  ├── 对每个 ShijimaWidget:
-  │   └── tick()
-  │       ├── m_mascot->tick() # 引擎状态推进
-  │       └── repaint()        # 重绘
-  │
-  └── 处理 tickCallbacks       # HTTP API 回调
-```
 
-### 资源包导入流程
+仓库说明和代码都把 tick 频率固定在 25 FPS，这是当前设计基础。
 
-```
-用户拖拽 .zip
-  │
-  ├── SimpleZipImporter::import()
-  │   ├── 解压 ZIP
-  │   ├── 识别布局
-  │   └── 复制到 mascots/<name>/
-  │
-  ├── loadData(MascotData*)
-  │   └── m_factory.load_template()  # 引擎加载
-  │
-  └── refreshListWidget()            # 刷新 UI
-```
+## 平台抽象层做什么
 
----
+平台相关代码统一放在 `src/platform/Platform/`。
 
-## 代码组织约定 / Code Conventions
+目录包含：
 
-### 文件命名
+- `Windows/`
+- `Linux/`
+- `macOS/`
+- `Stub/`
 
-采用 **"主体 + 职责"** 模式拆分大型类：
+平台层负责的不是业务逻辑，而是这些底层差异：
 
-| 模式 | 示例 | 所属类 |
-|------|------|--------|
-| `Manager*.cc` | `ManagerImportWorkflow.cc` | ShijimaManager |
-| `MascotWidget*.cc` | `MascotWidgetRendering.cc` | ShijimaWidget |
+- 应用初始化前后的平台特定设置
+- 窗口在桌面上的展示方式
+- 前台窗口观测
+- Linux KDE / GNOME 的专用集成
+- macOS 的 Accessibility 相关接入
 
-### 包含风格
+公共头文件主要有：
 
-```cpp
-// 项目头文件
-#include "shijima-qt/Foo.hpp"
+- `Platform.hpp`
+- `ActiveWindow.hpp`
+- `ActiveWindowObserver.hpp`
 
-// 引擎头文件
-#include <shijima/mascot.hpp>
+## 本地控制接口、HTTP API、CLI 三者关系
 
-// 平台头文件
-#include "Platform/Platform.hpp"
-```
+当前项目里这三者分工已经比较清晰：
 
-### 条件编译宏
+- HTTP API：给外部程序提供 REST 接口。
+- 本地控制接口：运行时与 CLI 的本机控制通道。
+- `NeurolingsCE-cli`：给脚本、agent 和终端用户用的命令行前端。
 
-| 宏 | 说明 |
-|----|------|
-| `SHIJIMA_USE_QTMULTIMEDIA` | 启用音效 |
-| `SHIJIMA_WITH_SHIMEJIFINDER` | 启用 libshimejifinder |
-| `WIN32` / `__linux__` / `__APPLE__` | 平台判断 |
+理解这一点很重要，因为旧文档容易让人误以为 CLI 只是 HTTP 的一层包装；现在不是这样。
 
----
+## 想改什么，先看哪里
 
-## 外部依赖 / Dependencies
+| 需求 | 建议先看 |
+|------|------|
+| 启动与单实例 | `src/app/main.cc`、`src/app/core/localipc/` |
+| CLI 参数与输出 | `src/app/cli.cc`、`src/app/cli/` |
+| HTTP 接口 | `src/app/core/http/ShijimaHttpApi.cc`、`src/docs/HTTP-API.md` |
+| 模板导入 | `src/app/runtime/ManagerImportWorkflow.cc` |
+| 桌宠渲染与交互 | `src/app/ui/mascot/` |
+| 右键菜单 | `src/app/ui/menus/` |
+| 平台相关行为 | `src/platform/Platform/` |
+| 构建与打包 | `CMakeLists.txt`、`Makefile`、`cmake/`、`src/packaging/` |
 
-```
-NeurolingsCE
-  │
-  ├── shijima-engine (集成)      # 看板娘模拟引擎
-  │
-  ├── libshimejifinder [子模块]   # 资源包解压
-  │   └── 依赖 libunarr + libarchive
-  │
-  └── cpp-httplib [子模块]        # HTTP 服务器
-```
+更细的代码定位建议请看 [仓库导览](Repository-Map)。
 
----
+## 代码组织约定
 
-## 相关页面 / Related Pages
+- 源文件扩展名统一使用 `.cc`。
+- 头文件以 `#pragma once` 为主。
+- 项目头文件使用 `#include "shijima-qt/..."`。
+- 引擎头文件使用 `#include <shijima/...>`。
+- 平台层头文件使用 `#include "Platform/..."`。
+- 大类通常按“主体 + 职责”拆分，例如 `ManagerImportWorkflow.cc`、`MascotWidgetRendering.cc`。
 
-- [平台抽象层](Platform-Abstraction) — 跨平台实现细节
-- [HTTP API](HTTP-API) — REST API 文档
-- [构建指南](Building) — 编译配置
+## 下一步阅读
+
+- [仓库导览](Repository-Map)
+- [构建指南](Building)
+- [HTTP API 与 CLI](HTTP-API)
+- [贡献指南](Contributing)

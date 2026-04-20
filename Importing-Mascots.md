@@ -1,194 +1,161 @@
-# 导入看板娘资源包 / Importing Mascot Packs
+# 导入桌宠模板
 
-本页面介绍如何将看板娘资源包导入 NeurolingsCE，包括支持的导入方式、压缩包格式要求和常见问题排查。
+本页告诉你如何把资源包导入 NeurolingsCE、导入后文件会放到哪里，以及遇到失败时先检查什么。
 
-> This page explains how to import mascot packs into NeurolingsCE, including supported import methods, archive format requirements, and troubleshooting.
+## 最推荐的导入方式
 
----
+把 `.zip` 或 `.jar` 资源包直接拖到管理器窗口。
 
-## 导入方式 / How to Import
+这是最稳妥的方式，因为运行时会同时处理：
 
-### 方式一：拖放导入（推荐）/ Drag & Drop (Recommended)
+- 压缩包结构识别
+- 解压
+- 模板目录创建
+- 导入后列表刷新
 
-将 `.zip` 或 `.jar` 压缩包**直接拖到管理器窗口**中即可自动导入。支持同时拖入多个文件。
+如果管理器提供导入按钮或菜单入口，也可以使用，但优先级仍是“拖进去试一次”。
 
-> Drag and drop `.zip` or `.jar` archive files directly onto the manager window. Multiple files can be imported at once.
+## 手动复制什么时候用
 
-### 方式二：菜单导入 / File Menu
+你也可以手动把解压后的模板目录放到本机模板目录里，然后重启程序或刷新列表。
 
-1. 点击菜单栏 **File → Import shimeji...**
-2. 在弹出的文件选择对话框中，选择一个或多个压缩包
-3. 等待导入完成
+但手动复制更容易踩到这些坑：
 
-> 1. Click **File → Import shimeji...** in the menu bar
-> 2. Select one or more archive files in the file picker
-> 3. Wait for the import to finish
+- 目录名不是以 `.mascot` 结尾
+- `actions.xml` / `behaviors.xml` 放错层级
+- 图片目录不完整
+- XML 可解析但模板最终无法被引擎加载
 
-### 方式三：手动复制 / Manual Copy
+所以除非你在调试模板，平时不建议把手动复制当主流程。
 
-将解压好的 `.mascot` 文件夹直接放入资源包存储目录（见下文），然后重启程序。
+## 支持的常见资源包布局
 
-> Place the extracted `.mascot` folder directly into the mascots storage directory (see below), then restart the application.
+运行时会尝试自动识别几类常见结构。
 
-⚠️ **注意 / Note**: 手动复制可能出现问题，建议优先使用拖放或菜单导入。程序会在 mascots 目录中写入 README.txt 提示此信息。
+### 1. 标准 Shimeji-ee 结构
 
----
-
-## 导入过程 / Import Process
-
-导入时，程序会显示一个进度对话框（"Importing shimeji..."），完成后弹出结果提示：
-
-| 结果 | 提示内容 |
-|------|----------|
-| 成功 | "Imported N mascot(s)." |
-| 失败 | "Could not import any mascots from the specified archive(s)." |
-
-导入成功后，看板娘列表会自动刷新，新导入的看板娘会立即出现在列表中。
-
----
-
-## 支持的压缩包格式 / Supported Archive Formats
-
-NeurolingsCE 的导入工具会**自动检测**压缩包内部结构，按优先级依次尝试以下四种布局：
-
-### 布局一：Shimeji-EE 标准格式
-
-```
+```text
 archive.zip/
 ├── shimeji-ee.jar
 ├── conf/
 │   ├── actions.xml
 │   └── behaviors.xml
 └── img/
-    ├── MascotA/
-    │   ├── shime1.png
-    │   └── ...
-    └── MascotB/
-        ├── shime1.png
-        └── ...
+    └── <MascotName>/
 ```
 
-- 通过检测 `shimeji-ee.jar` 识别此格式
-- 支持在一个压缩包中包含**多个看板娘**（img/ 下的每个子文件夹是一个独立的看板娘）
-- 每个子文件夹可以有自己的 `conf/` 目录，也可以共用根级 `conf/`
-- 从 Shimeji-ee 官方或 [Kilkakon](https://kilkakon.com/shimeji/) 下载的资源包通常是此格式
+适合从传统 Shimeji-ee 来源拿到的包。
 
-### 布局二：根目录格式
+### 2. 根目录直接带 XML 和 `img/`
 
-```
+```text
 archive.zip/
-├── actions.xml          ← 或放在 conf/ 下
-├── behaviors.xml        ← 或放在 conf/ 下
-├── img/
-│   ├── shime1.png
-│   └── ...
-└── sound/               ← 可选
-    └── *.wav
+├── actions.xml
+├── behaviors.xml
+└── img/
 ```
 
-- `actions.xml` 和 `behaviors.xml` 在压缩包根目录（或 `conf/` 子目录中）
-- 图片在 `img/` 文件夹中
-- 也支持 XML 候选文件名：`action.xml`、`behavior.xml`、`動作.xml`、`行動.xml`
+或 `actions.xml` / `behaviors.xml` 位于 `conf/` 下。
 
-### 布局三：子目录格式
+### 3. 外层再包一层子目录
 
-```
+```text
 archive.zip/
 └── MyMascot/
     ├── conf/
-    │   ├── actions.xml
-    │   └── behaviors.xml
     └── img/
-        ├── shime1.png
-        └── ...
 ```
 
-- 看板娘的名称取自子目录名（上例中为 "MyMascot"）
-- 适用于在根目录下多一层包装的情况
+这是很多二次打包资源常见的形式。
 
-### 布局四：纯图片格式
+### 4. 纯图片包
 
-```
+```text
 archive.zip/
 ├── shime1.png
 ├── shime2.png
-├── ...
-└── shime46.png
+└── ...
 ```
 
-- 仅包含 `shime1.png` 到 `shime46.png`（共 46 张），**不得包含** `shime47.png`
-- 程序会自动生成基础的 `actions.xml` 和 `behaviors.xml`
-- 生成的看板娘仅有站立、行走、坠落、拖拽等基本动作
-- 适合快速预览精灵图，后续可手动完善 XML 配置
+如果资源只提供标准命名的图片序列，程序可以为它补最基础的 XML，让你先导入预览。但这类模板能力通常很有限，更适合快速试图而不是正式发布。
 
-> **提示 / Tip**: 压缩包的文件扩展名不影响导入。只要文件内部是有效的 ZIP 格式即可（`.zip`、`.jar` 等均可）。
+## 导入后的模板放在哪里
 
----
-
-## 存储位置 / Storage Location
-
-导入的资源包会被解压到以下目录：
-
-| 平台 | 路径 |
+| 平台 | 位置 |
 |------|------|
 | Windows | `%LOCALAPPDATA%\NeurolingsCE\mascots\` |
 | Linux | `~/.local/share/NeurolingsCE/mascots/` |
 | macOS | `~/Library/Application Support/NeurolingsCE/mascots/` |
 
-每个看板娘占一个子文件夹，命名为 `<名称>.mascot`。看板娘的显示名称取自文件夹名（去掉 `.mascot` 后缀）。
+每个已安装模板通常会占一个独立目录，目录名以 `.mascot` 结尾。
 
-> 可通过菜单 **File → Show shimeji folder** 直接打开资源包存储目录。
+## 模板至少需要什么
 
----
+最常见的完整模板至少包含：
 
-## 导入后验证 / Post-Import Validation
+- `actions.xml`
+- `behaviors.xml`
+- `img/`
+- 至少一张可用的 `shime*.png`
 
-导入完成后，程序会自动加载新资源包并验证：
+如果你在制作模板，请直接阅读 [资源包制作指南](Mascot-Packs)。
 
-1. **文件夹名检查** — 文件夹名必须以 `.mascot` 结尾
-2. **XML 解析** — `actions.xml` 和 `behaviors.xml` 必须是合法的 XML 格式
-3. **行为引擎加载** — libshijima 引擎会解析 XML 中定义的动作和行为
+## 导入成功后你应该看到什么
 
-如果验证失败，看板娘**不会出现在列表中**。可以在控制台日志中查看具体错误信息。
+导入成功后，一般会出现这些现象：
 
----
+- 进度或结果提示结束
+- 模板列表刷新
+- 新模板出现在管理器中
+- 你可以立即召唤它
 
-## 常见问题 / Troubleshooting
+如果压缩包解开了，但模板没有出现在列表中，通常不是“解压失败”，而是“模板格式或 XML 通过不了运行时加载”。
 
-### 导入后提示 "Could not import any mascots"
+## 最常见的失败原因
 
-**原因**：压缩包内部结构不符合上述四种布局中的任何一种。
+### 资源包结构不符合识别规则
 
-**解决方法**：
-- 检查压缩包内部是否包含 `actions.xml`（或 `conf/actions.xml`）和 `img/` 文件夹
-- 确保图片数量至少为 2 张
-- 如果是纯图片包，确保包含完整的 `shime1.png` 到 `shime46.png`，且不包含 `shime47.png`
+优先检查：
 
-### 导入成功但看板娘不显示在列表中
+- 有没有 `actions.xml` / `behaviors.xml`
+- 有没有 `img/`
+- 目录层级是不是多包了一层甚至多层
 
-**原因**：文件提取成功但 XML 解析失败。
+### 模板目录名不规范
 
-**解决方法**：
-- 打开资源包目录，检查 `actions.xml` 和 `behaviors.xml` 是否存在且格式正确
-- 确认 XML 文件使用 UTF-8 编码
-- 检查 XML 中是否有未转义的特殊字符（如 `<` 应写为 `&lt;`）
+程序期望模板目录以 `.mascot` 结尾。手动复制时尤其容易漏掉。
 
-### 控制台错误信息参考 / Console Error Reference
+### XML 语法错误
 
-| 错误信息 | 含义 |
-|----------|------|
-| `failed to open ZIP: <path>` | 压缩包无法打开（文件损坏或格式不是 ZIP） |
-| `no mascots found in <path>` | 压缩包中未找到符合条件的看板娘资源 |
-| `shimeji-ee.jar found but no img/ folder` | 检测到 Shimeji-EE 格式但缺少 img 目录 |
-| `failed to create dir <dir>` | 无法创建目标目录（权限问题） |
-| `failed to extract index <N> to <path>` | 解压单个文件失败 |
-| `couldn't load mascot: <name>` | 资源包已提取但加载失败（XML 错误） |
-| `Mascot folder name must end with .mascot` | 文件夹命名不符合要求 |
+常见情况：
 
----
+- 编码不正确
+- 特殊字符未转义
+- 行为名和动作名对不上
 
-## 相关页面 / Related Pages
+### 纯图片包不完整
 
-- [快速开始 / Getting Started](Getting-Started) — 下载安装与首次使用
-- [资源包制作指南 / Pack Creation Guide](Mascot-Packs) — 自制看板娘资源包的完整教程
-- [HTTP API](HTTP-API) — 通过 REST API 控制看板娘（注：HTTP API 不支持导入操作）
+如果你依赖自动补全的基础模板，图片序列不完整时很容易失败。
+
+## 排查顺序建议
+
+1. 先确认压缩包里是否真的有 XML 和图片目录。
+2. 再确认导入后模板是否被解压到了本机模板目录。
+3. 如果目录已经存在但列表里没有，优先怀疑 XML 或模板命名问题。
+4. 如果你是开发者，继续看运行时日志与 `ManagerImportWorkflow` 相关代码。
+
+## 和 CLI 的关系
+
+当前 CLI 主要负责模板管理与运行时控制。
+
+- `NeurolingsCE-cli --mascot list`
+- `NeurolingsCE-cli --mascot add ZIP`
+- `NeurolingsCE-cli --mascot remove MASCOT`
+
+也就是说，导入模板不一定非要通过 GUI 完成。如果你在写自动化，CLI 往往更合适。具体命令格式见 [HTTP API 与 CLI](HTTP-API)。
+
+## 下一步阅读
+
+- [快速开始](Getting-Started)
+- [资源包制作指南](Mascot-Packs)
+- [HTTP API 与 CLI](HTTP-API)

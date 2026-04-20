@@ -1,194 +1,151 @@
-# 贡献指南 / Contributing
+# 贡献指南
 
-感谢你对 NeurolingsCE 的关注！本页面介绍如何参与项目开发。
+本页帮助你在开始改代码前先踩稳边界：哪些地方能直接改，哪些地方要谨慎，以及提交前至少要做哪些验证。
 
-> Thank you for your interest in NeurolingsCE! This page explains how to contribute to the project.
+## 开始之前建议先读什么
 
-## 开始之前 / Before You Start
+按顺序读这几页：
 
-### 了解项目结构
+1. [构建指南](Building)
+2. [架构概览](Architecture)
+3. [仓库导览](Repository-Map)
+4. [HTTP API 与 CLI](HTTP-API)，如果你改的是自动化或控制相关功能
 
-建议先阅读以下文档：
-- [架构概览](Architecture) — 了解代码结构和核心类
-- [构建指南](Building) — 确保你可以本地编译
-- [平台抽象层](Platform-Abstraction) — 如果涉及平台相关代码
+## 哪些目录可以直接改
 
-### 重要限制 / Important Limitations
+### 本仓库内可直接维护
 
-- **libshijima 引擎已集成** — 位于 `src/app/core/shijima-engine/`，可以直接修改。注意上游 libshijima 不接受外部贡献。
-- **libshimejifinder 和 cpp-httplib** — 为只读子模块，修改请向对应的上游仓库提交。
-- **libshimejifinder 和 cpp-httplib** — 同为只读子模块。
-- 修改子模块代码请向对应的上游仓库提交。
+- `src/app/`
+- `src/platform/Platform/`
+- `include/shijima-qt/`
+- `src/app/core/shijima-engine/`
+- `cmake/`
+- `translations/`
+- `src/docs/`
 
-## 开发环境 / Development Environment
+说明：
 
-### 推荐设置 / Recommended Setup
+- `src/app/core/shijima-engine/` 虽然来源于上游引擎，但已经集成进当前仓库。
+- 因为上游 `libshijima` 并不是这里的单独子模块，所以本仓库内确实可以直接修。
 
-| 工具 | 推荐 |
+### 外部子模块，默认不要直接改
+
+- `libshimejifinder/`
+- `cpp-httplib/`
+
+如果确实需要改这些目录，请先确认是否应该向上游提交，或至少在 PR 里明确解释原因。
+
+## 当前代码组织约定
+
+| 主题 | 约定 |
 |------|------|
-| IDE | Visual Studio 2022 (Windows) / VS Code / CLion |
-| C++ 标准 | C++17 |
-| Qt 版本 | 6.8+ |
-| 格式化 | 手动保持一致（无 .clang-format） |
+| 语言标准 | C++17 |
+| 源文件后缀 | `.cc` |
+| 头文件 | `#pragma once` |
+| 代码风格 | 4 空格缩进，延续现有 K&R 风格 |
+| 头文件引用 | 项目头 `shijima-qt/...`，引擎头 `<shijima/...>`，平台头 `Platform/...` |
 
-### 获取代码 / Getting the Code
+大类通常用“主体 + 职责”拆分实现文件，例如：
+
+- `ManagerImportWorkflow.cc`
+- `ManagerLifecycle.cc`
+- `MascotWidgetRendering.cc`
+- `MascotWidgetInteraction.cc`
+
+新增实现时，优先延续这个命名方式。
+
+## 文档与翻译相关约定
+
+当前仓库已经有简体中文翻译文件：
+
+- `translations/shijima-qt_zh_CN.ts`
+
+构建时会尝试编译翻译资源，但项目不会自动执行 `lupdate` 去覆盖手工维护的翻译源。
+
+如果你修改了这些地方，应该同步检查文档：
+
+- 用户可见命令或参数
+- HTTP API 或 CLI 行为
+- 构建步骤
+- 平台支持说明
+- 运行时错误语义
+
+通常至少要同步这些位置中的相关条目：
+
+- `README.md`
+- `README_EN.md`
+- `src/docs/HTTP-API.md`
+- wiki 仓库页面
+
+## 本地最低验证标准
+
+提交前至少完成其中一套本机构建：
+
+### Windows MSVC
 
 ```bash
-git clone https://github.com/qingchenyouforcc/NeurolingsCE.git
-cd NeurolingsCE
-git submodule update --init --recursive
-```
-
-### 本地构建验证 / Local Build Verification
-
-提交 PR 前确保至少在一个平台上可以编译通过：
-
-```bash
-# Windows (MSVC)
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DQt6_DIR=<your-qt-path>
 cmake --build build
+```
 
-# Linux / macOS
+### Linux / macOS / Make 路径
+
+```bash
 CONFIG=debug make -j$(nproc)
 ```
 
-## 代码规范 / Code Conventions
+如果你改了 CLI，建议至少额外验证：
 
-### 文件组织 / File Organization
+- `NeurolingsCE-cli --help`
+- `NeurolingsCE-cli --version`
+- `NeurolingsCE-cli --json --list`
 
-| 规则 | 说明 |
-|------|------|
-| 头文件/源文件分离 | 头文件在 `include/shijima-qt/*.hpp`，实现在 `src/app/` 下按层组织 |
-| 分层结构 | `src/app/core/` (基础能力), `src/app/runtime/` (运行时), `src/app/ui/` (界面) |
-| 文件扩展名 | 源文件用 `.cc`（不是 `.cpp`），头文件用 `.hpp` |
-| 头文件保护 | 使用 `#pragma once` |
-| License 头 | 每个源文件/头文件顶部包含 GPLv3 许可证样板 |
+如果你改了模板导入或 API，请尽量补一轮实际运行验证，而不只是静态编译通过。
 
-### 实现文件命名 / Implementation Naming
+## CI 当前会帮你检查什么
 
-采用 **"主体 + 职责"** 的命名方式将大型类拆分为多个职责切片：
+主仓库当前有两个 GitHub Actions 工作流：
 
-| 命名模式 | 示例 | 所属层 | 说明 |
-|----------|------|--------|------|
-| `Manager*.cc` | `ManagerImportWorkflow.cc` | runtime | ShijimaManager 的职责切片 |
-| `MascotWidget*.cc` | `MascotWidgetRendering.cc` | ui/mascot | ShijimaWidget 的职责切片 |
-| `ShijimaWindow*.cc` | `ShijimaWindowBuilder.cc` | ui/manager | 管理器窗口相关 |
-| `ShijimaTray*.cc` | `ShijimaTrayIcon.cc` | ui/manager | 托盘图标相关 |
+- `build-debug.yaml`
+- `build-release.yaml`
 
-> 这种命名便于按文件名直接定位业务边界，避免单文件过大。新增功能时请遵循此模式。
+你至少应知道：
 
-| 规则 | 说明 |
-|------|------|
-| 头文件/源文件分离 | 头文件在 `include/shijima-qt/*.hpp`，实现在 `src/app/` 下按层组织 |
-| 文件扩展名 | 源文件用 `.cc`（不是 `.cpp`），头文件用 `.hpp` |
-| 头文件保护 | 使用 `#pragma once` |
-| License 头 | 每个源文件/头文件顶部包含 GPLv3 许可证样板 |
+- PR 相关验证主要看 debug 构建
+- 发布构建会覆盖 Windows、Linux、macOS 的打包路径
+- Windows CI 是通过 Docker + MinGW 交叉编译，不是 Windows runner 本机构建
 
-### 代码风格 / Code Style
+不要把 CI 当作第一轮发现明显错误的地方。本地先做最小验证，能大幅减少回滚成本。
 
-项目没有 `.clang-format` 或 `.clang-tidy` 配置，请**匹配现有代码风格**：
+## 提交流程建议
 
-| 方面 | 风格 |
-|------|------|
-| 缩进 | 4 空格 |
-| 大括号 | K&R 风格（开括号不换行） |
-| 命名 - 类 | PascalCase (`ShijimaManager`) |
-| 命名 - 方法 | camelCase (`updateEnvironment`) |
-| 命名 - 成员 | `m_` 前缀 (`m_mascots`) |
-| 命名 - 常量/宏 | UPPER_SNAKE_CASE (`SHIJIMA_USE_QTMULTIMEDIA`) |
-| Include 风格 | `#include "shijima-qt/Foo.hpp"` / `#include <shijima/...>` / `#include "Platform/..."` |
+1. Fork 仓库并创建分支。
+2. 先确保你能在本地完成一套构建。
+3. 改动后做与改动范围相匹配的验证。
+4. 如果改了接口、命令或用户路径，同时更新文档。
+5. 在 PR 中明确写出“改了什么、为什么改、怎么验证的”。
 
-### 条件编译 / Conditional Compilation
+## 适合贡献的方向
 
-```cpp
-// 平台判断
-#ifdef WIN32         // Windows
-#ifdef __linux__     // Linux
-#ifdef __APPLE__     // macOS
+- Bug 修复
+- 文档改进
+- Linux 桌面环境兼容性提升
+- CLI / 自动化体验提升
+- 新语言翻译
+- 渲染、内存与导入流程优化
 
-// 功能开关
-#if SHIJIMA_USE_QTMULTIMEDIA
-#if SHIJIMA_WITH_SHIMEJIFINDER
-```
+## 提交信息建议
 
-### 类型安全 / Type Safety
+没有强制格式，但这些前缀更容易读：
 
-- **不要** 使用 C 风格强制转换
-- **不要** 压制类型错误
-- 使用 `static_cast<>`, `dynamic_cast<>` 等 C++ 转换
-- 使用 `std::unique_ptr`, `std::shared_ptr` 管理资源（参考 `ShijimaWidget` 中的 `m_mascot`）
+- `feat:`
+- `fix:`
+- `refactor:`
+- `docs:`
+- `i18n:`
 
-## 提交流程 / Submission Process
+## 下一步阅读
 
-### 1. Fork 仓库
-
-在 GitHub 上 fork [NeurolingsCE](https://github.com/qingchenyouforcc/NeurolingsCE)。
-
-### 2. 创建分支
-
-```bash
-git checkout -b feature/my-feature
-# 或
-git checkout -b fix/my-bugfix
-```
-
-### 3. 开发与测试
-
-- 确保代码可在至少一个平台上编译
-- 如果修改了平台相关代码，尽量在相关平台上测试
-- 如果修改了 UI，确保中英文翻译都正确
-
-### 4. 提交代码
-
-```bash
-git add .
-git commit -m "描述你的修改"
-```
-
-建议的提交信息格式：
-- `feat: 添加 XXX 功能` — 新功能
-- `fix: 修复 XXX 问题` — Bug 修复
-- `refactor: 重构 XXX` — 重构
-- `docs: 更新 XXX 文档` — 文档
-- `i18n: 更新 XXX 翻译` — 翻译
-
-### 5. 创建 Pull Request
-
-推送到 fork 后，在 GitHub 上创建 PR 到 `main` 分支。
-
-PR 中请说明：
-- 修改了什么
-- 为什么要修改
-- 如何测试
-
-### 6. CI 检查
-
-PR 会触发 CI 构建（`build-debug.yaml`），在 Windows、Linux (x86_64 + arm64)、macOS 上编译验证。
-
-## 可贡献的方向 / Areas for Contribution
-
-### 已知 TODO（来自 README）
-- 修复 Taskbar bug
-- i18n 支持扩展
-
-### 一般方向
-- **Bug 修复** — 查看 [Issues](https://github.com/qingchenyouforcc/NeurolingsCE/issues)
-- **新语言翻译** — 参见 [国际化指南](Internationalization)
-- **文档改进** — 修正错误、添加示例
-- **平台支持** — 改善 Linux 桌面环境兼容性
-- **性能优化** — 精灵图渲染、内存使用
-
-## 联系方式 / Contact
-
-- **GitHub Issues**: [问题反馈](https://github.com/qingchenyouforcc/NeurolingsCE/issues)
-- **反馈 QQ 群**: 423902950
-- **交流 QQ 群**: 125081756
-
-如果你对 Neuro 社区项目开发感兴趣，可以联系作者加入 **NeuForge Center**。
-
-## 相关页面 / Related Pages
-
+- [仓库导览](Repository-Map)
 - [架构概览](Architecture)
 - [构建指南](Building)
-- [国际化](Internationalization)
-- [CI/CD](CI-CD)

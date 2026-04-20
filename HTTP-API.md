@@ -1,347 +1,215 @@
-# HTTP API
+# HTTP API 与 CLI
 
-NeurolingsCE 内置一个 HTTP REST API，运行在 `http://127.0.0.1:32456`。可用于外部程序控制看板娘。
+本页统一说明 NeurolingsCE 的外部控制方式，避免把 HTTP API、CLI 和本地控制接口混为一谈。
 
-> NeurolingsCE includes a built-in HTTP REST API running at `http://127.0.0.1:32456` for external program control.
+## 先看分工
 
-## 基本信息 / Basic Info
+- HTTP API：给外部程序使用的 REST 接口。
+- `NeurolingsCE-cli`：给终端、脚本、agent 用的命令行前端。
+- 本地控制接口：CLI 与运行时在本机通信的主通道。
 
-| 项目 | 值 |
-|------|-----|
-| Base URL | `http://127.0.0.1:32456/shijima/api/v1` |
-| 协议 | HTTP（仅本地回环） |
-| 端口 | 32456 |
-| 数据格式 | JSON |
-| 线程 | 独立线程运行，通过 tick 回调线程安全地与主线程通信 |
+重要变化：
 
-## 单实例检查 / Single Instance Check
+- 现在 CLI 的主通道是本地控制接口，不是 HTTP。
+- HTTP API 仍然存在，但它不是 CLI 必经层。
 
-NeurolingsCE 启动时会先 ping API：
+## HTTP API
 
+Base URL：
+
+```text
+http://127.0.0.1:32456/shijima/api/v1
 ```
-GET /shijima/api/v1/ping
-```
 
-- 如果收到响应 → 说明已有实例运行，新进程退出
-- 如果无响应（连接超时 500ms）→ 正常启动
+### `GET /ping`
 
-## API 端点 / Endpoints
+作用：确认 API 是否就绪。
 
-### GET /mascots
-
-获取当前屏幕上所有活跃的看板娘实例。
-
-> Returns a list of all active mascots on screen.
-
-**响应示例 / Sample Response:**
+示例响应：
 
 ```json
 {
-    "mascots": [
-        {
-            "active_behavior": "ClimbIEWall",
-            "anchor": {
-                "x": 67.2,
-                "y": 225.64
-            },
-            "data_id": 0,
-            "id": 35,
-            "name": "Default Mascot"
-        },
-        {
-            "active_behavior": "Fall",
-            "anchor": {
-                "x": 368,
-                "y": 863
-            },
-            "data_id": 0,
-            "id": 36,
-            "name": "Default Mascot"
-        }
-    ]
+  "ok": true,
+  "app": "NeurolingsCE",
+  "api_version": "v1"
 }
 ```
 
-**字段说明 / Fields:**
+### `GET /mascots`
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
-| `id` | int | 看板娘实例的唯一 ID |
-| `data_id` | int | 对应的 `MascotData` ID |
-| `name` | string | 看板娘名称 |
-| `active_behavior` | string\|null | 当前执行的行为名称 |
-| `anchor.x` | double | 看板娘锚点 X 坐标（屏幕坐标） |
-| `anchor.y` | double | 看板娘锚点 Y 坐标（屏幕坐标） |
+作用：列出当前屏幕上的桌宠实例。
 
----
+返回中常见字段：
 
-### POST /mascots
+- `id`
+- `name`
+- `data_id`
+- `active_behavior`
+- `anchor`
+- `label`，如果该实例被 CLI 标记过
 
-生成一只新的看板娘。必须指定 `name` 或 `data_id` 之一。
+### `POST /mascots`
 
-> Spawn a new mascot. One of `name` or `data_id` must be specified.
+作用：生成一个新桌宠实例。
 
-**请求格式 / Request Format:**
+请求里至少提供以下之一：
 
-```json
-{
-    "name": "string",
-    "data_id": "int",
-    "anchor": {
-        "x": "double",
-        "y": "double"
-    },
-    "behavior": "string"
-}
-```
+- `name`
+- `data_id`
 
-| 字段 | 必须 | 说明 |
-|------|------|------|
-| `name` | 二选一 | 看板娘名称 |
-| `data_id` | 二选一 | 看板娘数据 ID |
-| `anchor` | 可选 | 初始位置 |
-| `behavior` | 可选 | 初始行为 |
+可选字段通常包括：
 
-**请求示例 / Sample Request:**
+- `anchor`
+- `behavior`
 
-```json
-{
-    "name": "Default Mascot",
-    "anchor": {
-        "x": 150,
-        "y": 150
-    },
-    "behavior": "SplitIntoTwo"
-}
-```
+### `DELETE /mascots`
 
-**响应示例 / Sample Response:**
+作用：关闭全部桌宠实例。
 
-```json
-{
-    "mascot": {
-        "active_behavior": null,
-        "anchor": {
-            "x": 150,
-            "y": 150
-        },
-        "data_id": 0,
-        "id": 40,
-        "name": "Default Mascot"
-    }
-}
-```
+### `GET /mascots/:id`
 
----
+作用：查询单个桌宠实例状态。
 
-### DELETE /mascots
+如果目标不存在，会返回 `mascot_not_found` 这一类错误对象。
 
-销毁所有看板娘实例。
+### `PUT /mascots/:id`
 
-> Dismiss all mascots.
+作用：修改现有桌宠实例状态，例如位置或行为。
 
----
+### `GET /loadedMascots`
 
-### GET /mascots/:id
+作用：列出当前已加载、可被召唤的模板。
 
-获取指定 ID 的看板娘信息。
+这和 `GET /mascots` 不同：
 
-> Get data for a specific mascot by ID.
+- `loadedMascots` 是模板列表
+- `mascots` 是已在屏幕上的实例列表
 
-**响应示例 / Sample Response:**
+### `GET /loadedMascots/:id`
 
-```json
-{
-    "mascot": {
-        "active_behavior": "ClimbIEWall",
-        "anchor": {
-            "x": 67.2,
-            "y": 225.64
-        },
-        "data_id": 0,
-        "id": 35,
-        "name": "Default Mascot"
-    }
-}
-```
+作用：查看某个已加载模板的信息。
 
----
+### `GET /loadedMascots/:id/preview.png`
 
-### PUT /mascots/:id
+作用：获取模板预览图。
 
-修改指定看板娘的状态（位置、行为）。
+## CLI：`NeurolingsCE-cli`
 
-> Alter the state of an existing mascot.
+CLI 是当前最适合自动化的入口。
 
-**请求格式 / Request Format:**
+### 全局选项
 
-```json
-{
-    "id": "int",
-    "anchor": {
-        "x": "double",
-        "y": "double"
-    },
-    "behavior": "string"
-}
-```
+- `--quiet`
+- `--json`
+- `--connect-timeout-ms <ms>`
+- `--read-timeout-ms <ms>`
 
-**请求示例 / Sample Request:**
+### 常用命令
 
-```json
-{
-    "id": 4,
-    "anchor": {
-        "x": 150,
-        "y": 150
-    },
-    "behavior": "SplitIntoTwo"
-}
-```
+- `--help` / `-h`
+- `--summon` / `-s`
+- `--close`
+- `--close-all`
+- `--stop`
+- `--mascot` / `-m`
+- `--list` / `-l`
+- `--version` / `-v`
 
-**响应示例 / Sample Response:**
-
-```json
-{
-    "mascot": {
-        "active_behavior": "SitDown",
-        "anchor": {
-            "x": 150,
-            "y": 150
-        },
-        "data_id": 79,
-        "id": 4,
-        "name": "Jenny"
-    }
-}
-```
-
----
-
-### GET /loadedMascots
-
-获取所有已加载的看板娘资源包列表（可用于生成的看板娘）。
-
-> Returns a list of all loaded mascot data that can be spawned.
-
-**响应示例 / Sample Response:**
-
-```json
-{
-    "loaded_mascots": [
-        {
-            "id": 0,
-            "name": "Default Mascot"
-        },
-        {
-            "id": 79,
-            "name": "Jenny"
-        },
-        {
-            "id": 78,
-            "name": "niko"
-        }
-    ]
-}
-```
-
----
-
-### GET /loadedMascots/:id
-
-获取指定 ID 的已加载看板娘资源包信息。
-
-> Returns information about a specific loaded mascot data.
-
-**响应示例 / Sample Response:**
-
-```json
-{
-    "loaded_mascot": {
-        "id": 79,
-        "name": "Jenny"
-    }
-}
-```
-
----
-
-### GET /loadedMascots/:id/preview.png
-
-获取指定看板娘的预览图像。
-
-> Returns the preview image for a loaded mascot.
-
-**响应**: PNG 图片
-
----
-
-### GET /ping
-
-心跳检查端点，用于单实例检测。
-
-> Health check endpoint, used for single-instance detection.
-
----
-
-## 使用示例 / Usage Examples
-
-### cURL
+### 常见命令形式
 
 ```bash
-# 获取所有活跃看板娘
-curl http://127.0.0.1:32456/shijima/api/v1/mascots
-
-# 生成一只看板娘
-curl -X POST http://127.0.0.1:32456/shijima/api/v1/mascots \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Default Mascot","anchor":{"x":200,"y":200}}'
-
-# 移动看板娘
-curl -X PUT http://127.0.0.1:32456/shijima/api/v1/mascots/35 \
-  -H "Content-Type: application/json" \
-  -d '{"anchor":{"x":500,"y":300}}'
-
-# 销毁所有看板娘
-curl -X DELETE http://127.0.0.1:32456/shijima/api/v1/mascots
-
-# 获取预览图
-curl -o preview.png http://127.0.0.1:32456/shijima/api/v1/loadedMascots/0/preview.png
+NeurolingsCE-cli --summon mascot --name NAME [label]
+NeurolingsCE-cli --summon mascot --data-id ID [label]
+NeurolingsCE-cli --summon random [label]
+NeurolingsCE-cli --close LABEL
+NeurolingsCE-cli --close-all
+NeurolingsCE-cli --stop
+NeurolingsCE-cli --mascot list
+NeurolingsCE-cli --mascot add ZIP
+NeurolingsCE-cli --mascot remove MASCOT
+NeurolingsCE-cli --list
+NeurolingsCE-cli --version
 ```
 
-### Python
+### 模板管理和运行时控制的区别
 
-```python
-import requests
+- `--mascot list` / `add` / `remove`：直接管理本机模板目录，不要求主程序已运行。
+- `--summon` / `--close` / `--close-all` / `--stop` / `--list`：面向运行时控制。
 
-BASE = "http://127.0.0.1:32456/shijima/api/v1"
+### 自动启动运行时
 
-# 列出所有看板娘
-mascots = requests.get(f"{BASE}/mascots").json()
-print(mascots)
+当你执行运行时控制命令，而当前本机还没有可用运行时时：
 
-# 生成看板娘
-resp = requests.post(f"{BASE}/mascots", json={
-    "name": "Default Mascot",
-    "anchor": {"x": 300, "y": 200}
-})
-print(resp.json())
+- CLI 会尝试自动拉起 NeurolingsCE 运行时。
+- 拉起成功后，再通过本地控制接口发命令。
+
+`--stop` 是个例外：如果当前本来就没有运行时，它不会为了“停止”而反过来再启动一个运行时。
+
+## `label` 和 runtime `id` 的区别
+
+这是最容易混淆的一点。
+
+- runtime `id`：运行时内部实例 ID。
+- `label`：CLI 层给用户和脚本使用的标签。
+
+`label` 的特点：
+
+- 只在当前运行时进程存活期间有效。
+- 应用重启后会清空。
+- `GET /mascots` 返回中可能包含 `label` 字段。
+
+如果你在写自动化脚本，希望更稳定地关闭“刚刚自己召唤出来的那一只”，通常应该主动给它一个 `label`。
+
+## 兼容旧命令
+
+目前仍兼容的旧命令包括：
+
+- `list`
+- `list-loaded`
+- `spawn`
+- `alter`
+- `dismiss`
+- `dismiss-all`
+
+如果你在维护旧脚本，可以先继续用；新脚本建议直接改用文档化的新参数形式。
+
+## 不再支持的参数
+
+以下参数不再支持：
+
+- `--host`
+- `--port`
+
+原因是 CLI 已经不再走 HTTP 作为主通信层。
+
+## `--json` 什么时候该用
+
+你在这些场景里应优先加 `--json`：
+
+- 写自动化脚本
+- 写 agent skill
+- 需要稳定解析成功/失败结果
+
+`--json` 会让输出更适合机器解析，包括错误对象。
+
+## Windows 使用建议
+
+在 Windows 上，建议直接调用：
+
+```powershell
+NeurolingsCE-cli.exe
 ```
 
-## 线程安全说明 / Thread Safety
+这样 shell 和 agent 更容易获得正确的退出码。
 
-HTTP API 在独立线程运行。涉及看板娘状态修改的操作（如 spawn、delete、modify）会通过 `ShijimaManager::onTickSync()` 回调机制在主线程的下一次 tick 中执行，确保线程安全。
+## 真源文档
 
-```
-HTTP 线程                          主线程 (tick loop)
-    │                                  │
-    ├── onTickSync(callback) ──────►   │
-    │   (加锁, 等待)                    ├── 执行 callback
-    │   ◄──────── notify_all ──────────┤
-    ├── 返回响应                        │
-```
+如果你在维护接口文档或做代码同步，请以主仓库中的 `src/docs/HTTP-API.md` 为接口真源。
 
-## 相关页面 / Related Pages
+wiki 这一页的目标是提升可读性，不替代源码树内的接口文档。
 
-- [快速开始](Getting-Started) — 如何使用 CLI 模式与 API 交互
-- [架构概览](Architecture) — ShijimaHttpApi 的位置和设计
+## 下一步阅读
+
+- [快速开始](Getting-Started)
+- [导入桌宠模板](Importing-Mascots)
+- [架构概览](Architecture)
