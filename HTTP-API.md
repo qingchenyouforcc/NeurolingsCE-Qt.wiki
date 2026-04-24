@@ -85,9 +85,21 @@ http://127.0.0.1:32456/shijima/api/v1
 - `loadedMascots` 是模板列表
 - `mascots` 是已在屏幕上的实例列表
 
+返回中常见字段：
+
+- `id`
+- `name`
+- `version`
+- `description`
+- `author`
+
+其中 `name` 来自 `.mascot` 包根目录的 `info.json.name`。
+
 ### `GET /loadedMascots/:id`
 
 作用：查看某个已加载模板的信息。
+
+该接口同样会返回 `version`、`description`、`author` 等模板元数据。
 
 ### `GET /loadedMascots/:id/preview.png`
 
@@ -125,7 +137,7 @@ NeurolingsCE-cli --close LABEL
 NeurolingsCE-cli --close-all
 NeurolingsCE-cli --stop
 NeurolingsCE-cli --mascot list
-NeurolingsCE-cli --mascot add ZIP
+NeurolingsCE-cli --mascot add PACKAGE_OR_ZIP
 NeurolingsCE-cli --mascot remove MASCOT
 NeurolingsCE-cli --list
 NeurolingsCE-cli --version
@@ -133,7 +145,8 @@ NeurolingsCE-cli --version
 
 ### 模板管理和运行时控制的区别
 
-- `--mascot list` / `add` / `remove`：直接管理本机模板目录，不要求主程序已运行。
+- `--mascot list` / `add` / `remove`：直接管理本机模板包，不要求主程序已运行。
+- `--mascot add` 可以接受新的 `.mascot` 单文件包，也可以接受兼容的传统 ZIP 资源包；传统 ZIP 会在导入时转换为 `.mascot`。
 - `--summon` / `--close` / `--close-all` / `--stop` / `--list`：面向运行时控制。
 
 ### 自动启动运行时

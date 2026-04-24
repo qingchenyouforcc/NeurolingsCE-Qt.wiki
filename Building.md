@@ -64,6 +64,24 @@ cmake --build build
 - `NeurolingsCE`
 - `NeurolingsCECli`，输出名为 `NeurolingsCE-cli`
 
+### Windows 发布打包
+
+Release 构建完成后，可以使用仓库脚本生成便携包和安装包：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\src\tools\package-windows-bin.ps1 -SourceDir out/build/x64-Release/bin
+powershell -ExecutionPolicy Bypass -File .\installer\wix\build-msi.ps1
+powershell -ExecutionPolicy Bypass -File .\installer\wix\build-bundle.ps1
+```
+
+常见输出：
+
+- `out/package/NeurolingsCE_windows_x86_64_v<version>.zip`
+- `out/installer/NeurolingsCE_windows_x86_64_v<version>.msi`
+- `out/installer/NeurolingsCE_windows_x86_64_v<version>-setup.exe`
+
+其中 `-setup.exe` 是引导安装器，会把主 MSI 和 VC 运行库安装流程串起来。
+
 ## Windows：MinGW 交叉编译 via Docker
 
 适合复现 CI 或生成 Windows 发布目录。

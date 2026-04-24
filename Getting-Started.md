@@ -8,7 +8,7 @@
 
 | 平台 | 常见产物 | 说明 |
 |------|------|------|
-| Windows | `NeurolingsCE.exe`、`NeurolingsCE-cli.exe`、Qt DLL | 仅支持 x64 |
+| Windows | 便携 zip、`.msi`、`-setup.exe`、`NeurolingsCE.exe`、`NeurolingsCE-cli.exe` | 仅支持 x64；`-setup.exe` 会包含 VC 运行库引导 |
 | Linux | `NeurolingsCE.AppImage` 或发布目录 | 发布目录通常同时包含 GUI 程序、CLI 和 `libunarr.so.1` |
 | macOS | `NeurolingsCE.app` 与 CLI | 最低系统版本 macOS 13 |
 
@@ -56,7 +56,7 @@ chmod +x NeurolingsCE.AppImage
 
 | 你想做什么 | 推荐方式 |
 |------|------|
-| 导入模板 | 把 `.zip` 资源包拖到管理器窗口，或使用导入按钮 |
+| 导入模板 | 把 `.mascot` 或兼容的 `.zip` 资源包拖到管理器窗口，或使用导入按钮 |
 | 召唤桌宠 | 在模板列表中双击，或选中后点击召唤 |
 | 拖动桌宠 | 鼠标左键拖动桌宠 |
 | 打开菜单 | 右键点击桌宠 |
@@ -65,7 +65,7 @@ chmod +x NeurolingsCE.AppImage
 
 ## 5. 模板、资源包和运行时的区别
 
-- 模板：已经安装到本机的桌宠包，可反复召唤。
+- 模板：已经安装到本机的桌宠包，可反复召唤；新格式通常是一个 `.mascot` 单文件包。
 - 资源包：通常是待导入的 `.zip` 或原始目录。
 - 运行时：当前正在运行的 NeurolingsCE 主程序实例。
 

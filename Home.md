@@ -8,15 +8,16 @@ NeurolingsCE 是一个跨平台桌宠（看板娘 / Shimeji）运行与管理程
 
 - 运行桌宠模板，兼容常见 Shimeji-ee 资源包。
 - 提供 GUI 管理器、独立 `NeurolingsCE-cli`、HTTP API 和本地控制接口。
-- 支持拖放导入模板、窗口模式、多显示器、自定义缩放、可选音效。
+- 支持 `.mascot` 单文件模板包、拖放导入、窗口模式、多显示器、自定义缩放、可选音效。
 - 当前已内置简体中文翻译资源，不再只是“未来计划”。
+- 当前版本线已更新到 `0.3.2`，Windows 发布产物包含便携 zip、MSI 和带 VC 运行库引导的 setup 安装器。
 
 ## 你应该先看哪一页
 
 ### 如果你是普通用户
 
 - [快速开始](Getting-Started)：下载、首次启动、基础操作。
-- [导入桌宠模板](Importing-Mascots)：导入 ZIP、模板目录、失败排查。
+- [导入桌宠模板](Importing-Mascots)：导入 `.mascot`、兼容 ZIP、失败排查。
 - [常见问题](FAQ)：平台权限、端口占用、启动失败等高频问题。
 
 ### 如果你是自动化或 agent 用户
@@ -35,7 +36,7 @@ NeurolingsCE 是一个跨平台桌宠（看板娘 / Shimeji）运行与管理程
 | 主题 | 现状 |
 |------|------|
 | 平台 | Windows x64、Linux x86_64/arm64、macOS arm64 |
-| 桌宠格式 | 兼容 Shimeji-ee 资源包；也支持部分自动识别导入布局 |
+| 桌宠格式 | 推荐 `.mascot` 单文件包；导入器仍兼容常见 Shimeji-ee ZIP 布局 |
 | 运行实例 | 单实例；启动时会检测本地运行时是否已存在 |
 | 控制方式 | GUI、HTTP API、本地控制接口、`NeurolingsCE-cli` |
 | Linux 前台窗口追踪 | KDE Plasma 6 与 GNOME 46 有专用实现；其他桌面环境功能受限 |

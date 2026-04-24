@@ -13,6 +13,7 @@
 | 桌宠生成、销毁、调度 | `src/app/runtime/ManagerLifecycle.cc`、`ManagerMascotRuntime.cc` |
 | 环境同步、多屏幕、前台窗口联动 | `src/app/runtime/ManagerEnvironmentSync.cc` |
 | 模板导入 | `src/app/runtime/ManagerImportWorkflow.cc` |
+| `.mascot` 包验证、安装、迁移 | `src/app/core/assets/MascotPackage.cc` |
 | 桌宠渲染与交互 | `src/app/ui/mascot/` |
 | 管理器窗口与界面动作 | `src/app/ui/Manager*.cc`、`src/app/ui/interface/` |
 | 右键菜单 | `src/app/ui/menus/` |

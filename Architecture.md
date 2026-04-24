@@ -56,6 +56,8 @@ main()
 - `localipc/`：本地控制接口
 - `shijima-engine/`：集成的引擎源码
 
+`assets/` 里还包含 `.mascot` 包处理逻辑。新格式下，安装目录保存的是单文件 `Name.mascot`，运行时会验证 `info.json`，再解压到应用缓存目录读取 XML、图片、音效和可选的 `bubble_context.txt`。
+
 ### `src/app/runtime/`
 
 放 `ShijimaManager` 的运行时职责切片。
@@ -177,6 +179,7 @@ main()
 | CLI 参数与输出 | `src/app/cli.cc`、`src/app/cli/` |
 | HTTP 接口 | `src/app/core/http/ShijimaHttpApi.cc`、`src/docs/HTTP-API.md` |
 | 模板导入 | `src/app/runtime/ManagerImportWorkflow.cc` |
+| `.mascot` 包验证、安装、迁移 | `src/app/core/assets/MascotPackage.cc` |
 | 桌宠渲染与交互 | `src/app/ui/mascot/` |
 | 右键菜单 | `src/app/ui/menus/` |
 | 平台相关行为 | `src/platform/Platform/` |
