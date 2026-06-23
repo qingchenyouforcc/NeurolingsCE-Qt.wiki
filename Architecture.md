@@ -28,11 +28,12 @@ NeurolingsCE/
 main()
   -> 判断是否是 CLI 调用
   -> CLI 调用：进入 QCoreApplication + shijimaRunCli()
+  -> GUI 开机启动：识别 --neurolingsce-startup
   -> GUI 调用：Platform::initialize()
   -> 创建 QApplication
   -> 检查本地运行时是否已存在
   -> 创建 ShijimaManager
-  -> 显示管理器窗口或进入 CLI runtime 模式
+  -> 显示管理器窗口、进入 CLI runtime 模式，或静默恢复启动组合
 ```
 
 关键点：
@@ -40,6 +41,7 @@ main()
 - `shijimaShouldRunCli()` 会把 CLI 和 GUI 分流开。
 - GUI 侧的单实例检查已经优先走本地控制接口 ping，而不是旧文档里那种“CLI 依赖 HTTP”叙述。
 - 当 CLI 需要控制运行时但当前没有现成实例时，运行时可以被自动拉起。
+- `--neurolingsce-startup` 是系统登录启动专用参数。若设置了静默启动，管理器会保持在托盘中，并恢复上次或指定桌宠组合。
 
 ## `src/app` 的真实分层
 
@@ -94,6 +96,7 @@ main()
 主要职责：
 
 - 维护模板列表与已生成桌宠
+- 保存与恢复桌宠组合
 - 驱动运行时 tick
 - 响应导入流程
 - 协调 GUI、HTTP、本地控制接口与平台层
@@ -171,15 +174,28 @@ main()
 
 理解这一点很重要，因为旧文档容易让人误以为 CLI 只是 HTTP 的一层包装；现在不是这样。
 
+## 更新检查链路
+
+从 `0.4.0+` 开始，客户端更新检查不再直接访问 GitHub REST Releases API，而是读取 GitHub Pages 上的静态清单：
+
+```text
+https://blog.qingchenyou.asia/NeurolingsCE/update/latest.json
+```
+
+发布 Release 后，`.github/workflows/publish-update-manifest.yml` 会通过 GitHub Actions 读取 Release 元数据，运行 `tools/generate_update_manifest.py` 生成 `public/update/latest.json`，再部署到 Pages。客户端只解析这个静态 JSON，并继续使用 Release asset 下载地址。下载后会使用 manifest 中的 `sha256` 或 `SHA256SUMS.txt` 做完整性校验。
+
 ## 想改什么，先看哪里
 
 | 需求 | 建议先看 |
 |------|------|
 | 启动与单实例 | `src/app/main.cc`、`src/app/core/localipc/` |
+| 开机自启与静默恢复 | `src/app/main.cc`、`src/app/ui/interface/ManagerSettingsPage.cc`、`src/app/ui/interface/ManagerCombinationsPage.cc` |
 | CLI 参数与输出 | `src/app/cli.cc`、`src/app/cli/` |
 | HTTP 接口 | `src/app/core/http/ShijimaHttpApi.cc`、`src/docs/HTTP-API.md` |
 | 模板导入 | `src/app/runtime/ManagerImportWorkflow.cc` |
 | `.mascot` 包验证、安装、迁移 | `src/app/core/assets/MascotPackage.cc` |
+| 桌宠组合 | `src/app/ui/interface/ManagerCombinationsPage.cc` |
+| 更新检查 | `src/app/core/update/GitHubUpdateManager.cc`、`.github/workflows/publish-update-manifest.yml`、`tools/generate_update_manifest.py` |
 | 桌宠渲染与交互 | `src/app/ui/mascot/` |
 | 右键菜单 | `src/app/ui/menus/` |
 | 平台相关行为 | `src/platform/Platform/` |

@@ -22,6 +22,14 @@ NeurolingsCE 是基于 Shijima-Qt 深度修改而来的项目。当前仓库中�
 
 不可以。程序是单实例设计，但单实例里可以管理多个桌宠实例。
 
+### 可以保存和恢复一组桌宠吗？
+
+可以。`0.4.0` 之后管理器新增“组合”页，可以把当前屏幕上的多个桌宠保存成一个组合并恢复。程序关闭前也会记录最后一次组合状态。
+
+### Windows 开机启动后能不弹出管理器窗口吗？
+
+可以。在“设置 → 启动”中开启开机自启和静默启动。静默启动会把程序留在托盘中，并按设置恢复上次关闭前组合或指定已保存组合。
+
 ### 桌宠帧率是多少？
 
 当前设计基于 25 FPS。
@@ -99,6 +107,16 @@ NeurolingsCE 是基于 Shijima-Qt 深度修改而来的项目。当前仓库中�
 2. 访问 `http://127.0.0.1:32456/shijima/api/v1/ping`
 3. 检查端口 `32456` 是否被其他程序占用
 
+## 更新相关
+
+### 更新检查为什么不再提示 GitHub API rate limit？
+
+`0.4.0+` 的更新检查读取 GitHub Pages 上的静态 `latest.json`，不再由每个客户端直接请求 GitHub REST Releases API。这样即使很多用户共用同一个出口 IP，也不会一起挤 GitHub 未认证 API 限额。
+
+### 下载更新包安全吗？
+
+更新下载会做 SHA-256 校验。校验值优先来自静态 manifest 中的 `sha256`，否则回退到 Release 里的 `SHA256SUMS.txt`。校验失败时不会自动安装。
+
 ## 构建相关
 
 ### CMake 找不到 Qt6
@@ -126,5 +144,6 @@ git submodule update --init --recursive
 
 - [快速开始](Getting-Started)
 - [导入桌宠模板](Importing-Mascots)
+- [0.4.0 更新说明](Release-0.4.0)
 - [HTTP API 与 CLI](HTTP-API)
 - [构建指南](Building)

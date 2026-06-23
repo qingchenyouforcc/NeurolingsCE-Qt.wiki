@@ -8,9 +8,10 @@ NeurolingsCE 是一个跨平台桌宠（看板娘 / Shimeji）运行与管理程
 
 - 运行桌宠模板，兼容常见 Shimeji-ee 资源包。
 - 提供 GUI 管理器、独立 `NeurolingsCE-cli`、HTTP API 和本地控制接口。
-- 支持 `.mascot` 单文件模板包、拖放导入、窗口模式、多显示器、自定义缩放、可选音效。
+- 支持 `.mascot` 单文件模板包、拖放导入、制作转换、桌宠组合、窗口模式、多显示器、自定义缩放、可选音效。
 - 当前已内置简体中文翻译资源，不再只是“未来计划”。
-- 当前版本线已更新到 `0.3.2`，Windows 发布产物包含便携 zip、MSI 和带 VC 运行库引导的 setup 安装器。
+- 当前版本线已更新到 `0.4.0+`，Windows 发布产物包含便携 zip、MSI 和带 VC 运行库引导的 setup 安装器；macOS release/debug 构建覆盖 Apple Silicon 与 Intel。
+- 客户端更新检查读取 GitHub Pages 静态 `latest.json`，不再直接请求 GitHub REST Releases API。
 
 ## 你应该先看哪一页
 
@@ -18,6 +19,7 @@ NeurolingsCE 是一个跨平台桌宠（看板娘 / Shimeji）运行与管理程
 
 - [快速开始](Getting-Started)：下载、首次启动、基础操作。
 - [导入桌宠模板](Importing-Mascots)：导入 `.mascot`、兼容 ZIP、失败排查。
+- [0.4.0 更新说明](Release-0.4.0)：从 0.3.3 到当前 main 的变化概览。
 - [常见问题](FAQ)：平台权限、端口占用、启动失败等高频问题。
 
 ### 如果你是自动化或 agent 用户
@@ -37,8 +39,10 @@ NeurolingsCE 是一个跨平台桌宠（看板娘 / Shimeji）运行与管理程
 |------|------|
 | 平台 | Windows x64、Linux x86_64/arm64、macOS arm64 |
 | 桌宠格式 | 推荐 `.mascot` 单文件包；导入器仍兼容常见 Shimeji-ee ZIP 布局 |
+| 桌宠组合 | 可保存当前运行组合、恢复上次关闭前组合，Windows 可开机静默恢复指定组合 |
 | 运行实例 | 单实例；启动时会检测本地运行时是否已存在 |
 | 控制方式 | GUI、HTTP API、本地控制接口、`NeurolingsCE-cli` |
+| 更新检查 | 静态 GitHub Pages manifest；Release 下载包会做 SHA-256 校验 |
 | Linux 前台窗口追踪 | KDE Plasma 6 与 GNOME 46 有专用实现；其他桌面环境功能受限 |
 | macOS 前台窗口追踪 | 需要 Accessibility 权限 |
 | 音效 | 依赖 `SHIJIMA_USE_QTMULTIMEDIA`，构建时可关闭 |
@@ -65,6 +69,7 @@ NeurolingsCE 是一个跨平台桌宠（看板娘 / Shimeji）运行与管理程
 ## 下一步阅读
 
 - [快速开始](Getting-Started)
+- [0.4.0 更新说明](Release-0.4.0)
 - [HTTP API 与 CLI](HTTP-API)
 - [构建指南](Building)
 - [架构概览](Architecture)

@@ -9,6 +9,7 @@
 - [导入桌宠模板](Importing-Mascots)
 - [HTTP API 与 CLI](HTTP-API)
 - [常见问题](FAQ)
+- [0.4.0 更新说明](Release-0.4.0)
 - [0.3.2 更新说明](Release-0.3.2)
 
 ### 资源包与模板

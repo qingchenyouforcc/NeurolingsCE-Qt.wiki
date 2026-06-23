@@ -5,9 +5,10 @@
 ## 先看结论
 
 - Windows 上推荐用 CMake + MSVC。
-- Linux、macOS 和 Windows MinGW 交叉编译使用 Make。
+- Linux 和 Windows MinGW 交叉编译使用 Make；macOS 推荐 CMake，也保留 Make 路径。
 - 项目会同时产出 GUI 程序和独立 CLI。
 - 构建前需要初始化子模块；`libshijima` 已集成在仓库里，不是子模块。
+- Release workflow 会生成 Windows、Linux、macOS x86_64 与 macOS arm64 产物。
 
 ## 前置依赖
 
@@ -40,7 +41,7 @@ git submodule update --init --recursive
 | Windows 本机开发 | CMake + MSVC |
 | Visual Studio 调试 | CMake + `CMakeSettings.json` |
 | Linux 本机构建 | Make |
-| macOS 本机构建 | Make |
+| macOS 本机构建 | CMake；Make 作为备选 |
 | Windows 交叉编译 / CI 对齐 | Docker + MinGW + Make |
 
 ## Windows：MSVC + CMake
@@ -159,13 +160,32 @@ make install PREFIX=/usr/local
 make uninstall PREFIX=/usr/local
 ```
 
-## macOS：Make
+## macOS：CMake 或 Make
 
-基于仓库当前脚本，文档默认使用 MacPorts。
+macOS 支持 Apple Silicon（arm64）和 Intel（x86_64）。推荐用 Homebrew + CMake，与 CI 和其他平台的 release 构建更一致。
+
+Homebrew：
+
+```bash
+brew install qt qttools libarchive cmake pkg-config
+cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
+  -DQt6_DIR="$(brew --prefix qtbase)/lib/cmake/Qt6"
+cmake --build build -j$(sysctl -n hw.ncpu)
+```
+
+MacPorts：
 
 ```bash
 sudo port install qt6-qtbase qt6-qtmultimedia pkgconfig libarchive
-CONFIG=release make -j$(nproc)
+cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
+  -DQt6_DIR=/opt/local/libexec/qt6/lib/cmake/Qt6
+cmake --build build -j$(sysctl -n hw.ncpu)
+```
+
+Make 路径仍可用：
+
+```bash
+CONFIG=release make -j$(sysctl -n hw.ncpu)
 ```
 
 生成 `.app`：
@@ -180,6 +200,16 @@ make macapp
 - `publish/macOS/<config>/NeurolingsCE.app`
 
 发布目录同样会包含 `NeurolingsCE-cli`。
+
+## 更新清单发布
+
+仓库使用 GitHub Pages 托管静态更新清单：
+
+```text
+https://blog.qingchenyou.asia/NeurolingsCE/update/latest.json
+```
+
+发布 Release 后，`Publish update manifest` workflow 会读取 Release metadata 和 assets，生成 `public/update/latest.json` 并部署到 Pages。维护者需要确认仓库 Pages Source 是 GitHub Actions。如果 Release assets 是发布之后才补传的，手动重跑该 workflow。
 
 ## 重要构建选项
 

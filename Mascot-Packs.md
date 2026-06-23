@@ -35,6 +35,8 @@ YourMascot.mascot
 
 如果你是第一次制作模板，建议不要从空目录开始写，而是先复制一个已知能运行的模板内容，再逐步替换内容，最后压缩成 `.mascot`。
 
+从 `0.4.0` 开始，管理器内置“制作”页可以帮你检查旧 Shimeji `.zip`，并把可识别的条目转换为 NeurolingsCE `.mascot` 包。它适合从已有 Shimeji-ee 资源包迁移；如果你是从零制作，仍建议先按本页的最小模板结构准备素材。
+
 ### `info.json`
 
 `info.json` 提供模板元数据。NeurolingsCE 会使用 `name` 作为 GUI 列表显示名、CLI/API 召唤名和同名替换依据。
