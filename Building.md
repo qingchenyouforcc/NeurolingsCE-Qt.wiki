@@ -5,8 +5,11 @@
 ## 先看结论
 
 - Windows 上推荐用 CMake + MSVC。
-- Linux 和 Windows MinGW 交叉编译使用 Make；macOS 推荐 CMake，也保留 Make 路径。
+- Linux 使用 Make。
+- macOS 推荐 CMake + Homebrew（Make 仍可用作备选）。
+- Windows MinGW 交叉编译使用 Docker + Make。
 - 项目会同时产出 GUI 程序和独立 CLI。
+- `VERSION.txt` 是版本与应用信息的单一事实源，打包脚本会读取它。
 - 构建前需要初始化子模块；`libshijima` 已集成在仓库里，不是子模块。
 - Release workflow 会生成 Windows、Linux、macOS x86_64 与 macOS arm64 产物。
 
@@ -15,10 +18,10 @@
 | 依赖 | 说明 |
 |------|------|
 | C++17 编译器 | MSVC 2022 / GCC / Clang |
-| Qt 6.8+ | `Core`、`Gui`、`Widgets`、`Concurrent`、`Network`、`LinguistTools`；`Multimedia` 可选 |
+| Qt 6.8+ | `Core`、`Gui`、`Widgets`、`Concurrent`、`LinguistTools`；`Multimedia` 可选 |
 | Git | 需要拉取子模块 |
-| CMake 3.21+ | Windows/MSVC 主构建方式 |
-| Make | Linux / macOS / MinGW 路径 |
+| CMake 3.21+ | Windows/MSVC 与 macOS 主构建方式 |
+| Make | Linux / macOS 备选 / MinGW 路径 |
 
 先拉源码并初始化子模块：
 
@@ -28,7 +31,7 @@ cd NeurolingsCE
 git submodule update --init --recursive
 ```
 
-当前需要一起参与构建的重要目录包括：
+当前需要一起参与构建的目录包括：
 
 - `libshimejifinder/`
 - `cpp-httplib/`
@@ -39,9 +42,9 @@ git submodule update --init --recursive
 | 场景 | 推荐方式 |
 |------|------|
 | Windows 本机开发 | CMake + MSVC |
-| Visual Studio 调试 | CMake + `CMakeSettings.json` |
+| Visual Studio 调试 | CMake + `CMakeSettings.json`（内置 x64-Debug / x64-Release） |
 | Linux 本机构建 | Make |
-| macOS 本机构建 | CMake；Make 作为备选 |
+| macOS 本机构建 | CMake + Homebrew（首选）或 Make |
 | Windows 交叉编译 / CI 对齐 | Docker + MinGW + Make |
 
 ## Windows：MSVC + CMake
@@ -59,11 +62,13 @@ cmake --build build
 - `Qt6_DIR` 也可以换成 `CMAKE_PREFIX_PATH` 或环境变量 `QTDIR`。
 - 如果检测到 conda 提供的 Qt，CMake 会调整 MSVC runtime 以避免 CRT 冲突。
 - 如果本机能找到 `windeployqt`，构建后会自动部署 Qt 运行时到输出目录。
+- 也可以直接用 Visual Studio 打开项目，`CMakeSettings.json` 已配置 `x64-Debug` 和 `x64-Release` 两个方案。
 
-构建后通常会看到两个目标：
+构建后通常会看到这些目标：
 
 - `NeurolingsCE`
 - `NeurolingsCECli`，输出名为 `NeurolingsCE-cli`
+- `NeurolingsCETests` 与 `NeurolingsCEBubbleTests`（测试）
 
 ### Windows 发布打包
 
@@ -82,6 +87,22 @@ powershell -ExecutionPolicy Bypass -File .\installer\wix\build-bundle.ps1
 - `out/installer/NeurolingsCE_windows_x86_64_v<version>-setup.exe`
 
 其中 `-setup.exe` 是引导安装器，会把主 MSI 和 VC 运行库安装流程串起来。
+
+`package-windows-bin.ps1` 默认读取 `VERSION.txt` 生成输出目录名，并将 `out/build/x64-Release/bin` 复制到 `out/package/` 后压缩。常用参数：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\src\tools\package-windows-bin.ps1 `
+  -SourceDir out/build/x64-Release/bin `
+  -OutputRoot out/package `
+  -SkipVcRedist `
+  -SkipZip
+```
+
+如果还没安装 WiX，可以先只生成 `.wxs` 文件检查内容：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\wix\build-msi.ps1 -GenerateOnly
+```
 
 ## Windows：MinGW 交叉编译 via Docker
 
@@ -137,7 +158,7 @@ CONFIG=debug make -j$(nproc)
 
 常见内容：
 
-- `shijima-qt`，当前 GUI 可执行名
+- `shijima-qt`，Make 路径下的 GUI 可执行名
 - `NeurolingsCE-cli`
 - `libunarr.so.1`
 
@@ -148,44 +169,53 @@ CONFIG=release make -j$(nproc)
 make appimage
 ```
 
-安装：
+安装与卸载：
 
 ```bash
 make install PREFIX=/usr/local
-```
-
-卸载：
-
-```bash
 make uninstall PREFIX=/usr/local
 ```
 
-## macOS：CMake 或 Make
+## macOS：CMake + Homebrew（推荐）
 
-macOS 支持 Apple Silicon（arm64）和 Intel（x86_64）。推荐用 Homebrew + CMake，与 CI 和其他平台的 release 构建更一致。
+macOS 同时支持 Apple Silicon（arm64）与 Intel（x86_64）。Qt6 可通过 Homebrew 或 MacPorts 安装；Homebrew 与 CMake 流程对齐得最好。
 
-Homebrew：
+1. 安装依赖（Homebrew，推荐）：
 
 ```bash
 brew install qt qttools libarchive cmake pkg-config
+```
+
+或使用 MacPorts：
+
+```bash
+sudo port install qt6-qtbase qt6-qtmultimedia qt6-qttools pkgconfig libarchive cmake
+```
+
+2. 构建（推荐使用 CMake，与其他平台一致）：
+
+```bash
 cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
   -DQt6_DIR="$(brew --prefix qtbase)/lib/cmake/Qt6"
 cmake --build build -j$(sysctl -n hw.ncpu)
 ```
 
-MacPorts：
+构建产物会输出到 `build/bin/`，包括 `NeurolingsCE`、`NeurolingsCE-cli` 以及测试可执行文件 `NeurolingsCETests`。
 
-```bash
-sudo port install qt6-qtbase qt6-qtmultimedia pkgconfig libarchive
-cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
-  -DQt6_DIR=/opt/local/libexec/qt6/lib/cmake/Qt6
-cmake --build build -j$(sysctl -n hw.ncpu)
-```
+如果使用 MacPorts，把 `Qt6_DIR` 改为 `/opt/local/libexec/qt6/lib/cmake/Qt6` 即可。
 
-Make 路径仍可用：
+3. （备选）使用顶层 Makefile：
 
 ```bash
 CONFIG=release make -j$(sysctl -n hw.ncpu)
+```
+
+`common.mk` 在 macOS 上会自动探测 Homebrew 的 `qtbase`、`qtmultimedia`、`qttools` 与 `libarchive`；如果同时安装了 MacPorts，也会回退到 `/opt/local/libexec/qt6`。如需指定其他 Qt 路径，可在命令行覆盖：
+
+```bash
+CONFIG=release make QT_MACOS_PATH=/your/Qt/lib \
+  MOC=/your/Qt/libexec/moc RCC=/your/Qt/libexec/rcc \
+  LRELEASE=/your/Qt/bin/lrelease -j$(sysctl -n hw.ncpu)
 ```
 
 生成 `.app`：
@@ -209,13 +239,26 @@ make macapp
 https://blog.qingchenyou.asia/NeurolingsCE/update/latest.json
 ```
 
-发布 Release 后，`Publish update manifest` workflow 会读取 Release metadata 和 assets，生成 `public/update/latest.json` 并部署到 Pages。维护者需要确认仓库 Pages Source 是 GitHub Actions。如果 Release assets 是发布之后才补传的，手动重跑该 workflow。
+发布 Release 后，`Publish update manifest` workflow 会读取 Release metadata 和 assets：先用 `tools/generate_sha256sums.py` 生成确定性的 `SHA256SUMS.txt` 并补传到 Release，刷新并校验元数据后，再用 `tools/generate_update_manifest.py` 生成 `latest.json` 并部署到 Pages。维护者需要确认仓库 Pages Source 是 GitHub Actions；如果 Release assets 是发布之后才补传的，重新运行该 workflow 即可同步。
+
+## 运行测试
+
+构建完成后运行：
+
+```bash
+ctest --test-dir build -C Debug --output-on-failure
+```
+
+当前注册的测试目标：
+
+- `NeurolingsCETests`：核心协议、包安全、脚本与广播等行为测试。
+- `NeurolingsCEBubbleTests`：气泡排版与 Codex Markdown 渲染测试。
 
 ## 重要构建选项
 
 | 选项 | 默认值 | 说明 |
 |------|------|------|
-| `SHIJIMA_USE_QTMULTIMEDIA` | `ON` | 是否启用音效 |
+| `SHIJIMA_USE_QTMULTIMEDIA` | `ON` | 是否启用音效；找不到 Qt Multimedia 时会退化为关闭而不是失败 |
 | `SHIJIMA_WITH_DEFAULT_MASCOT` | `ON` | 必须开启；当前不支持关闭 |
 | `SHIJIMA_WITH_LICENSES_TEXT` | `ON` | 必须开启；当前不支持关闭 |
 

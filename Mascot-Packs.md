@@ -11,6 +11,8 @@
 
 从 `0.3.2` 开始，推荐发布格式是 `.mascot` 单文件包。它本质上是 zip 兼容压缩包，根目录长这样：
 
+你也可以用主界面的“制作”页检查旧版 Shimeji zip、编辑 `info.json` 并转换为 `.mascot` 包，转换结果写入你选择的输出目录，不会自动导入模板库。
+
 ```text
 YourMascot.mascot
 ├── info.json
@@ -74,6 +76,8 @@ NeurolingsCE 仓库自带一份默认模板，位于主仓库：
 - `src/assets/DefaultMascot/actions.xml`
 - `src/assets/DefaultMascot/behaviors.xml`
 - `src/assets/DefaultMascot/img/`
+
+如果手里已经有旧版 Shimeji zip，可以先在“制作”页里检查并转换，而不是手工重打包。
 
 最推荐的起步流程：
 
@@ -285,7 +289,7 @@ NeurolingsCE 仓库自带一份默认模板，位于主仓库：
 
 ### `Duration`
 
-当前运行时按 25 FPS 节奏推进，所以可以粗略地这样理解：
+当前运行时按每秒 25 个完整 tick 的节奏推进，每个完整 tick 内部还会拆成 4 个 subtick（约 10 ms 一个 subtick、40 ms 一个完整周期）用于细分物理与位移插值；`Duration` 按完整 tick 计算，所以可以粗略地这样理解：
 
 - `Duration=1`：约 1/25 秒
 - `Duration=5`：约 0.2 秒
@@ -364,6 +368,8 @@ NeurolingsCE 仓库自带一份默认模板，位于主仓库：
 5. `img/` 是否存在，图片命名是否与 XML 匹配。
 
 很多“导入失败”其实不是引擎逻辑问题，而是资源包结构本身不符合导入器的预期。
+
+注意：0.4.0 起包校验会更严格，图片有效性、必需 XML 和预览图检查不通过时会被拒绝。
 
 ### 2. 导入成功但模板不显示
 

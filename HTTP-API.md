@@ -4,7 +4,7 @@
 
 ## 先看分工
 
-- HTTP API：给外部程序使用的 REST 接口。
+- HTTP API：给外部程序使用的 REST 接口，但**默认关闭**。
 - `NeurolingsCE-cli`：给终端、脚本、agent 用的命令行前端。
 - 本地控制接口：CLI 与运行时在本机通信的主通道。
 
@@ -12,6 +12,7 @@
 
 - 现在 CLI 的主通道是本地控制接口，不是 HTTP。
 - HTTP API 仍然存在，但它不是 CLI 必经层。
+- HTTP API 只在 Qt 设置 `http/enabled` 显式设为 `true` 时启动（0.5.1 尚无设置页开关，需要通过 QSettings 配置）；服务仍只绑定 `127.0.0.1:32456`。
 
 ## HTTP API
 
@@ -47,6 +48,7 @@ http://127.0.0.1:32456/shijima/api/v1
 - `active_behavior`
 - `anchor`
 - `label`，如果该实例被 CLI 标记过
+- `version`、`description`、`author`（可用时）
 
 ### `POST /mascots`
 
@@ -146,7 +148,7 @@ NeurolingsCE-cli --version
 ### 模板管理和运行时控制的区别
 
 - `--mascot list` / `add` / `remove`：直接管理本机模板包，不要求主程序已运行。
-- `--mascot add` 可以接受新的 `.mascot` 单文件包，也可以接受兼容的传统 ZIP 资源包；传统 ZIP 会在导入时转换为 `.mascot`。
+- `--mascot add` 接受 `.mascot` 单文件包或兼容的传统 ZIP 资源包文件；传统 ZIP 会在导入时转换为 `.mascot`。（模板文件夹导入目前只支持 GUI 拖放。）
 - `--summon` / `--close` / `--close-all` / `--stop` / `--list`：面向运行时控制。
 
 ### 自动启动运行时
@@ -224,5 +226,6 @@ wiki 这一页的目标是提升可读性，不替代源码树内的接口文档
 ## 下一步阅读
 
 - [快速开始](Getting-Started)
+- [自动化与 Skill](Automation-and-Skill)
 - [导入桌宠模板](Importing-Mascots)
 - [架构概览](Architecture)

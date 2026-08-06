@@ -7,25 +7,32 @@
 | 你想改什么 | 先看哪里 |
 |------|------|
 | 程序启动、CLI 分流、单实例 | `src/app/main.cc` |
+| 独立 CLI 入口 | `src/app/cli_main.cc` |
 | CLI 参数解析与输出 | `src/app/cli.cc`、`src/app/cli/` |
+| 统一命令协议与业务 | `src/app/core/commands/` |
 | HTTP 接口 | `src/app/core/http/ShijimaHttpApi.cc` |
 | 本地控制接口 | `src/app/core/localipc/` |
+| Codex 配置托管 | `src/app/core/codex/` |
+| 更新检查与下载 | `src/app/core/update/` |
 | 桌宠生成、销毁、调度 | `src/app/runtime/ManagerLifecycle.cc`、`ManagerMascotRuntime.cc` |
-| 环境同步、多屏幕、前台窗口联动 | `src/app/runtime/ManagerEnvironmentSync.cc` |
+| 模板/会话所有权 | `src/app/runtime/MascotTemplateStore.cc`、`MascotSessionStore.cc` |
+| 环境同步、多屏幕、前台窗口联动 | `src/app/runtime/ManagerEnvironmentSync.cc`、`ManagerEnvironmentController.cc` |
 | 模板导入 | `src/app/runtime/ManagerImportWorkflow.cc` |
 | `.mascot` 包验证、安装、迁移 | `src/app/core/assets/MascotPackage.cc` |
 | 桌宠渲染与交互 | `src/app/ui/mascot/` |
-| 管理器窗口与界面动作 | `src/app/ui/Manager*.cc`、`src/app/ui/interface/` |
+| 管理器窗口与页面 | `src/app/ui/ManagerWindowSetup.cc`、`src/app/ui/interface/` |
+| 气泡与 Codex Markdown 渲染 | `src/app/ui/widgets/` |
 | 右键菜单 | `src/app/ui/menus/` |
 | 检查器、许可证、进度框等对话框 | `src/app/ui/dialogs/` |
 | 平台差异 | `src/platform/Platform/` |
-| 构建和打包 | `CMakeLists.txt`、`Makefile`、`cmake/`、`src/packaging/` |
+| 行为与协议测试 | `src/app/tests/` |
+| 构建和打包 | `CMakeLists.txt`、`Makefile`、`cmake/`、`src/tools/`、`installer/wix/`、`src/packaging/` |
 
 ## 顶层目录怎么读
 
 ### `src/app/`
 
-主应用层，按照职责拆成了 `core`、`runtime`、`ui`。
+主应用层，按照职责拆成了 `core`、`runtime`、`ui`、`cli`、`tests`。
 
 这是你改业务逻辑时最常进入的目录。
 
@@ -47,18 +54,22 @@
 
 ### `translations/`
 
-当前翻译资源。现在仓库里至少有简体中文翻译文件。
+当前翻译资源，至少包含简体中文翻译文件。
 
 ### `src/docs/HTTP-API.md`
 
 接口真源文档。你改了 API 或 CLI 语义时，这里通常比 wiki 更应该优先同步。
+
+### `neurolingsce-skill/` 与 `neurolingsce-companion/`
+
+仓库内置的 agent skill：前者用于 CLI 桌宠控制，后者用于情绪陪伴场景。
 
 ## GUI、CLI、控制接口之间的文件关系
 
 如果你在改控制链路，可以按这条线看：
 
 ```text
-src/app/main.cc
+src/app/main.cc / cli_main.cc
   -> src/app/cli.cc
   -> src/app/cli/CommandLineParser.cc
   -> src/app/cli/CommandExecutor.cc
@@ -73,6 +84,17 @@ src/app/main.cc
 - 命令执行问题
 - 本地控制接口问题
 - HTTP 接口问题
+
+## Codex 通知链路
+
+```text
+CodexActivity（core/commands）
+  -> MascotCommandService（core/commands）
+  -> ManagerMascotRuntime（runtime）
+  -> ShijimaWidget / SpeechBubbleWidget（ui）
+```
+
+事件识别、长度限制与截断在 `core/commands`，模板选择在 `runtime`，气泡排版与安全 Markdown 渲染在 `ui/widgets`。
 
 ## 桌宠本体相关的文件关系
 
@@ -134,10 +156,12 @@ src/app/runtime/ManagerMascotRuntime.cc
 适合看：
 
 - Windows / MSVC 构建
+- macOS CMake 构建
 - target 定义
 - Qt 组件发现
 - `windeployqt`
 - 翻译资源编译
+- 测试目标与 CTest 注册
 
 ### `Makefile` 与 `common.mk`
 
@@ -147,6 +171,23 @@ src/app/runtime/ManagerMascotRuntime.cc
 - 发布目录结构
 - AppImage / macOS `.app`
 - GUI 与 CLI 实际产物名
+- macOS Homebrew / MacPorts 探测
+
+### `src/tools/` 与 `installer/wix/`
+
+适合看：
+
+- `package-windows-bin.ps1`（Windows 便携包）
+- `build-msi.ps1` / `build-bundle.ps1`（MSI 与引导安装器）
+- `bundle-default.sh`、`generate-metainfo.sh` 等辅助脚本
+
+### `src/packaging/`
+
+适合看：
+
+- 桌面入口、图标
+- AppStream / metainfo
+- macOS `.app` 模板与 Info.plist
 
 ## 改动前的建议动作
 

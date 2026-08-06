@@ -22,6 +22,7 @@
 - `cmake/`
 - `translations/`
 - `src/docs/`
+- `neurolingsce-skill/`、`neurolingsce-companion/`
 
 说明：
 
@@ -75,7 +76,10 @@
 - `README.md`
 - `README_EN.md`
 - `src/docs/HTTP-API.md`
+- 受影响的 `src/app` 模块 README
 - wiki 仓库页面
+
+特别注意：`src/app/core/commands/` 定义的 JSON 协议是 CLI、localipc、HTTP 共用的，修改字段时要同步三个传输层、测试与对应文档。
 
 ## 本地最低验证标准
 
@@ -88,10 +92,23 @@ cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DQt6_DIR=<your-qt-path>
 cmake --build build
 ```
 
-### Linux / macOS / Make 路径
+### Linux / macOS
 
 ```bash
 CONFIG=debug make -j$(nproc)
+```
+
+macOS 也可以使用 CMake 路径：
+
+```bash
+cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Debug -DQt6_DIR="$(brew --prefix qtbase)/lib/cmake/Qt6"
+cmake --build build
+```
+
+构建后运行测试：
+
+```bash
+ctest --test-dir build -C Debug --output-on-failure
 ```
 
 如果你改了 CLI，建议至少额外验证：
@@ -102,18 +119,22 @@ CONFIG=debug make -j$(nproc)
 
 如果你改了模板导入或 API，请尽量补一轮实际运行验证，而不只是静态编译通过。
 
+排查问题时可以开启详细日志，见 [日志与调试](Logging-and-Debugging)。
+
 ## CI 当前会帮你检查什么
 
-主仓库当前有两个 GitHub Actions 工作流：
+主仓库当前有三个 GitHub Actions 工作流：
 
 - `build-debug.yaml`
 - `build-release.yaml`
+- `publish-update-manifest.yml`
 
 你至少应知道：
 
-- PR 相关验证主要看 debug 构建
-- 发布构建会覆盖 Windows、Linux、macOS 的打包路径
-- Windows CI 是通过 Docker + MinGW 交叉编译，不是 Windows runner 本机构建
+- PR 相关验证主要看 debug 构建，debug 构建会运行核心测试。
+- 发布构建会覆盖 Windows、Linux、macOS 的打包路径，macOS 包含 Intel 与 Apple Silicon。
+- Windows CI 是通过 Docker + MinGW 交叉编译，不是 Windows runner 本机构建。
+- `publish-update-manifest.yml` 在发布后生成并部署静态更新清单。
 
 不要把 CI 当作第一轮发现明显错误的地方。本地先做最小验证，能大幅减少回滚成本。
 

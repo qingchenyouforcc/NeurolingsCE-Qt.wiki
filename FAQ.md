@@ -8,23 +8,27 @@
 
 NeurolingsCE 是基于 Shijima-Qt 深度修改而来的项目。当前仓库中还集成了桌宠模拟引擎源码，所以很多引擎级修复可以直接在本仓库内完成。
 
+### 当前版本是多少？
+
+当前版本线为 `0.5.1`（2026-08-06，Alpha）。版本更新记录见 [0.5.1 更新说明](Release-0.5.1)。
+
 ### 支持哪些模板格式？
 
 推荐格式是 `.mascot` 单文件包。它本质上是 zip 兼容压缩包，根目录必须包含 `info.json`，并包含 `actions.xml`、`behaviors.xml`、`img/` 等模板资源。
 
-导入器仍兼容常见 Shimeji-ee 风格 ZIP 资源包，并会在导入时转换成 `.mascot` 包；但不是所有历史资源包都能无改动导入。
+导入器仍兼容常见 Shimeji-ee 风格 ZIP 资源包，并会在导入时转换成 `.mascot` 包；但不是所有历史资源包都能无改动导入。从 0.5.1 起，把模板文件夹直接拖入管理器窗口也可以导入。
 
 ### 可以同时运行多个桌宠吗？
 
 可以。你可以同时召唤多个实例，甚至来自不同模板。
 
+### 可以保存桌宠组合并在以后恢复吗？
+
+可以。“组合”页可以保存当前屏幕上的桌宠组，之后一键恢复；程序关闭前也会记录最后一次组合状态。
+
 ### 可以同时运行多个 NeurolingsCE 运行时吗？
 
 不可以。程序是单实例设计，但单实例里可以管理多个桌宠实例。
-
-### 可以保存和恢复一组桌宠吗？
-
-可以。`0.4.0` 之后管理器新增“组合”页，可以把当前屏幕上的多个桌宠保存成一个组合并恢复。程序关闭前也会记录最后一次组合状态。
 
 ### Windows 开机启动后能不弹出管理器窗口吗？
 
@@ -32,7 +36,7 @@ NeurolingsCE 是基于 Shijima-Qt 深度修改而来的项目。当前仓库中�
 
 ### 桌宠帧率是多少？
 
-当前设计基于 25 FPS。
+当前设计是每秒 25 个完整 tick（40 ms 一个完整周期），每个完整 tick 内部再拆成 4 个 subtick 用于物理与插值细分。
 
 ## 平台相关
 
@@ -86,11 +90,26 @@ NeurolingsCE 是基于 Shijima-Qt 深度修改而来的项目。当前仓库中�
 
 旧版本留下的 `xxx.mascot/` 目录会在启动时尽量迁移为 `xxx.mascot` 文件。运行时加载时会把包解压到缓存目录读取 XML、图片和气泡文本；删除模板时删除的是安装目录中的 `.mascot` 文件。
 
+### 怎么把旧版 Shimeji zip 转成 `.mascot`？
+
+使用主界面“制作”页：选择 zip 后先检查内容，可以勾选要转换的条目并编辑 `info.json`，转换结果写入你选择的输出目录，不会自动导入模板库。
+
 ## CLI 与 API
 
 ### CLI 是不是通过 HTTP 控制程序？
 
-现在不是。CLI 默认通过本地控制接口与运行时通信，HTTP API 仍然独立存在，但不是 CLI 的主通道。
+不是。CLI 默认通过本地控制接口与运行时通信，HTTP API 仍然独立存在，但不是 CLI 的主通道。
+
+### HTTP API 为什么没响应？
+
+HTTP API **默认关闭**。需要先把 Qt 设置 `http/enabled` 设为 `true`，程序启动时才会监听 `127.0.0.1:32456`。
+
+按这个顺序排查：
+
+1. 确认 `http/enabled` 已开启
+2. 确认运行时确实在运行
+3. 访问 `http://127.0.0.1:32456/shijima/api/v1/ping`
+4. 检查端口 `32456` 是否被其他程序占用
 
 ### `label` 和桌宠实例 `id` 有什么区别？
 
@@ -99,23 +118,35 @@ NeurolingsCE 是基于 Shijima-Qt 深度修改而来的项目。当前仓库中�
 
 `label` 会在运行时重启后失效。
 
-### API 没响应怎么办？
+## 日志与排查
 
-按这个顺序排查：
+### 怎么开启详细日志？
 
-1. 确认运行时确实在运行
-2. 访问 `http://127.0.0.1:32456/shijima/api/v1/ping`
-3. 检查端口 `32456` 是否被其他程序占用
+启动前设置环境变量：
+
+```powershell
+$env:NEUROLINGSCE_LOG_LEVEL="debug"
+$env:NEUROLINGSCE_LOG_STDERR="1"
+.\NeurolingsCE.exe
+```
+
+Windows 默认日志目录为 `%LOCALAPPDATA%\NeurolingsCE\log\YYYY-MM-DD\`；Linux/macOS 会优先写入 Qt 的 `AppLocalDataLocation/log`。详细说明见 [日志与调试](Logging-and-Debugging)。
 
 ## 更新相关
 
-### 更新检查为什么不再提示 GitHub API rate limit？
+### 更新检查为什么不再走 GitHub API？
 
-`0.4.0+` 的更新检查读取 GitHub Pages 上的静态 `latest.json`，不再由每个客户端直接请求 GitHub REST Releases API。这样即使很多用户共用同一个出口 IP，也不会一起挤 GitHub 未认证 API 限额。
+客户端现在读取 GitHub Pages 上的静态 `latest.json` 清单，避免共享出口 IP 触发 GitHub REST API 未认证限流；下载到本地的安装包会通过清单中的 SHA-256 校验后才允许安装。
 
 ### 下载更新包安全吗？
 
 更新下载会做 SHA-256 校验。校验值优先来自静态 manifest 中的 `sha256`，否则回退到 Release 里的 `SHA256SUMS.txt`。校验失败时不会自动安装。
+
+## Codex 通知
+
+### Codex 通知没有显示怎么办？
+
+先在“设置”中确认 Codex 托管 notify 配置已开启（`codex/enabled`）。通知是 best-effort 投递：只有运行时已经运行时才会显示；应用关闭后到达的通知会被忽略，不会为了显示通知重新启动运行时。
 
 ## 构建相关
 
@@ -126,6 +157,16 @@ NeurolingsCE 是基于 Shijima-Qt 深度修改而来的项目。当前仓库中�
 ### MSVC 报 32 位工具链错误
 
 请切换到 x64 工具链。项目当前不支持 32 位 MSVC。
+
+### macOS 上推荐怎么构建？
+
+推荐 CMake + Homebrew：
+
+```bash
+brew install qt qttools libarchive cmake pkg-config
+cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DQt6_DIR="$(brew --prefix qtbase)/lib/cmake/Qt6"
+cmake --build build
+```
 
 ### `Qt6::Multimedia` 或 Qt LinguistTools 缺失会怎样？
 
@@ -144,6 +185,8 @@ git submodule update --init --recursive
 
 - [快速开始](Getting-Started)
 - [导入桌宠模板](Importing-Mascots)
+- [0.5.1 更新说明](Release-0.5.1)
 - [0.4.0 更新说明](Release-0.4.0)
 - [HTTP API 与 CLI](HTTP-API)
+- [日志与调试](Logging-and-Debugging)
 - [构建指南](Building)
